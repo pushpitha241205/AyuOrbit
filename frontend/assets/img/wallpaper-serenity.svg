@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgSerenity" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E6FFFA"/>
+      <stop offset="45%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+    <radialGradient id="orb1" cx="15%" cy="18%" r="45%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb2" cx="85%" cy="80%" r="50%">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb3" cx="75%" cy="15%" r="35%">
+      <stop offset="0%" stop-color="#0F766E" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0F766E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bgSerenity)"/>
+  <rect width="1920" height="1080" fill="url(#orb1)"/>
+  <rect width="1920" height="1080" fill="url(#orb2)"/>
+  <rect width="1920" height="1080" fill="url(#orb3)"/>
+  <path d="M0,760 C380,640 720,890 1120,760 C1480,640 1720,740 1920,690 L1920,1080 L0,1080 Z" fill="#0F766E" fill-opacity="0.06"/>
+  <path d="M0,860 C440,760 880,960 1340,840 C1620,765 1800,820 1920,790 L1920,1080 L0,1080 Z" fill="#0284C7" fill-opacity="0.06"/>
+  <circle cx="1540" cy="240" r="240" fill="none" stroke="#0F766E" stroke-opacity="0.08" stroke-width="3"/>
+  <circle cx="1540" cy="240" r="320" fill="none" stroke="#34D399" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="10 14"/>
+</svg>

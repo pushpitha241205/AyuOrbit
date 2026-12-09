@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — AyuOrbit</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/assets/img/ayuorbit-logo.svg" type="image/svg+xml" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/assets/css/ayuorbit.css" rel="stylesheet" />
+</head>
+<body class="auth-shell d-flex flex-column">
+  <nav class="navbar navbar-ayu py-2">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/index.html">
+        <img src="/assets/img/ayuorbit-logo.svg" alt="AyuOrbit" width="36" height="36" />
+        <span class="brand-title fs-5" data-i18n="brand_name">AyuOrbit</span>
+      </a>
+      <select class="form-select form-select-sm lang-select" aria-label="Language" data-lang-switcher>
+        <option value="en">English</option>
+        <option value="te">తెలుగు</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </div>
+  </nav>
+
+  <main class="container my-auto py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="card-ayu p-4 p-md-5">
+          <div class="text-center mb-4">
+            <h1 class="h4 fw-bold" data-i18n="register_title">Create Your AyuOrbit Account</h1>
+            <p class="text-muted small mb-0" data-i18n="register_subtitle">Set your care role, country, timezone, and preferred language</p>
+          </div>
+
+          <div id="registerAlert" class="alert d-none" role="alert"></div>
+
+          <form id="registerForm" novalidate>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="fullName" data-i18n="full_name_label">Full Name</label>
+                <input type="text" class="form-control" id="fullName" required minlength="2" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="roleName" data-i18n="role_label">Account Role</label>
+                <select class="form-select" id="roleName" required>
+                  <option value="family">Family Member</option>
+                  <option value="elderly">Elderly Person</option>
+                  <option value="guardian">Guardian</option>
+                  <option value="caregiver">Caregiver</option>
+                  <option value="doctor">Doctor</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="email" data-i18n="email_label">Email Address</label>
+                <input type="email" class="form-control" id="email" required />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold" for="phoneCode" data-i18n="phone_code_label">Code</label>
+                <input type="text" class="form-control" id="phoneCode" value="+91" required pattern="^\+\d{1,4}$" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="phoneNumber" data-i18n="phone_label">Phone Number</label>
+                <input type="tel" class="form-control" id="phoneNumber" required minlength="6" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="countryCode" data-i18n="country_label">Country</label>
+                <select class="form-select" id="countryCode"></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="timezone" data-i18n="timezone_label">Timezone</label>
+                <select class="form-select" id="timezone"></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="preferredLanguage" data-i18n="language_label">Preferred Language</label>
+                <select class="form-select" id="preferredLanguage">
+                  <option value="en">English</option>
+                  <option value="te">తెలుగు (Telugu)</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="dateFormat" data-i18n="date_format_label">Date Format</label>
+                <select class="form-select" id="dateFormat">
+                  <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                  <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="currencyCode" data-i18n="currency_label">Currency</label>
+                <select class="form-select" id="currencyCode">
+                  <option value="INR">INR</option>
+                  <option value="USD">USD</option>
+                  <option value="GBP">GBP</option>
+                  <option value="CAD">CAD</option>
+                  <option value="AUD">AUD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="SGD">SGD</option>
+                  <option value="AED">AED</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="password" data-i18n="password_label">Password</label>
+                <input type="password" class="form-control" id="password" required minlength="8" placeholder="Min 8 chars (letter + number)" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-ayu-primary btn-lg w-100 mt-4" id="registerBtn" data-i18n="register_button">Create Account</button>
+          </form>
+
+          <div class="text-center mt-4 small">
+            <span class="text-muted" data-i18n="have_account">Already have an account?</span>
+            <a href="/login.html" class="fw-semibold text-decoration-none ms-1" data-i18n="nav_login">Sign In</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/auth.js"></script>
+  <script src="/assets/js/wallpaper.js"></script>
+  <script src="/assets/js/pwa-install.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await AyuI18n.load(AyuI18n.currentLang);
+      AyuI18n.bindSwitchers((lang) => {
+        document.getElementById("preferredLanguage").value = lang;
+      });
+      document.getElementById("preferredLanguage").value = AyuI18n.currentLang;
+
+      const countrySelect = document.getElementById("countryCode");
+      const tzSelect = document.getElementById("timezone");
+      const phoneCodeInput = document.getElementById("phoneCode");
+      const dateFormatSelect = document.getElementById("dateFormat");
+      const currencySelect = document.getElementById("currencyCode");
+
+      let regions = [];
+      try {
+        const cfg = await AyuAPI.request("/global/config");
+        regions = cfg.regions || [];
+      } catch {
+        regions = [
+          { country_code: "IN", country_name: "India", phone_code: "+91", default_timezone: "Asia/Kolkata", date_format: "DD/MM/YYYY", currency_code: "INR" },
+          { country_code: "US", country_name: "United States", phone_code: "+1", default_timezone: "America/New_York", date_format: "MM/DD/YYYY", currency_code: "USD" }
+        ];
+      }
+
+      const extraTimezones = [
+        "Asia/Kolkata", "America/New_York", "America/Chicago", "America/Los_Angeles",
+        "Europe/London", "America/Toronto", "Australia/Sydney", "Asia/Singapore", "Asia/Dubai", "UTC"
+      ];
+
+      regions.forEach((r) => {
+        const opt = document.createElement("option");
+        opt.value = r.country_code;
+        opt.textContent = `${r.country_name} (${r.country_code})`;
+        countrySelect.appendChild(opt);
+      });
+
+      extraTimezones.forEach((tz) => {
+        const opt = document.createElement("option");
+        opt.value = tz;
+        opt.textContent = tz;
+        tzSelect.appendChild(opt);
+      });
+
+      const syncRegionDefaults = (code) => {
+        const match = regions.find((r) => r.country_code === code);
+        if (!match) return;
+        phoneCodeInput.value = match.phone_code;
+        tzSelect.value = match.default_timezone;
+        dateFormatSelect.value = match.date_format;
+        currencySelect.value = match.currency_code;
+      };
+
+      countrySelect.addEventListener("change", (e) => syncRegionDefaults(e.target.value));
+      syncRegionDefaults("IN");
+
+      const alertBox = document.getElementById("registerAlert");
+      const btn = document.getElementById("registerBtn");
+
+      document.getElementById("registerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        alertBox.className = "alert d-none";
+        btn.disabled = true;
+
+        try {
+          const payload = {
+            full_name: document.getElementById("fullName").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            phone_country_code: phoneCodeInput.value.trim(),
+            phone_number: document.getElementById("phoneNumber").value.trim(),
+            password: document.getElementById("password").value,
+            role_name: document.getElementById("roleName").value,
+            preferred_language: document.getElementById("preferredLanguage").value,
+            country_code: countrySelect.value,
+            timezone: tzSelect.value,
+            date_format: dateFormatSelect.value,
+            currency_code: currencySelect.value,
+          };
+          const res = await AyuAPI.request("/auth/register", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          AyuAPI.setSession(res);
+          window.location.href = AyuAuth.getDashboardUrl(res.user.role_name);
+        } catch (err) {
+          alertBox.textContent = err.message;
+          alertBox.className = "alert alert-danger";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

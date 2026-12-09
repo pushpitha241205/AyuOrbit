@@ -1,0 +1,201 @@
+:root {
+  --ayu-teal: #0F766E;
+  --ayu-teal-dark: #115E59;
+  --ayu-teal-soft: #F0FDFA;
+  --ayu-blue: #0284C7;
+  --ayu-blue-soft: #E0F2FE;
+  --ayu-mint: #34D399;
+  --ayu-mint-soft: #ECFDF5;
+  --ayu-bg: #F8FAFC;
+  --ayu-surface: rgba(255, 255, 255, 0.92);
+  --ayu-ink: #0F172A;
+  --ayu-muted: #475569;
+  --ayu-border: rgba(203, 213, 225, 0.75);
+  --ayu-danger: #DC2626;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: var(--ayu-bg);
+  background-image: url("/assets/img/wallpaper-serenity.svg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  color: var(--ayu-ink);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+body.wallpaper-serenity {
+  background-image: url("/assets/img/wallpaper-serenity.svg");
+}
+
+body.wallpaper-sunrise {
+  background-image: url("/assets/img/wallpaper-sunrise.svg");
+}
+
+body.wallpaper-ocean {
+  background-image: url("/assets/img/wallpaper-ocean-orbit.svg");
+}
+
+body.wallpaper-clean {
+  background-image: none;
+  background-color: #F8FAFC;
+}
+
+.navbar-ayu {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--ayu-border);
+}
+
+.brand-title {
+  color: var(--ayu-teal);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.btn-ayu-primary {
+  background-color: var(--ayu-teal);
+  border-color: var(--ayu-teal);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.btn-ayu-primary:hover,
+.btn-ayu-primary:focus {
+  background-color: var(--ayu-teal-dark);
+  border-color: var(--ayu-teal-dark);
+  color: #FFFFFF;
+}
+
+.btn-ayu-outline {
+  border: 2px solid var(--ayu-teal);
+  color: var(--ayu-teal);
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.btn-ayu-outline:hover {
+  background-color: var(--ayu-teal-soft);
+  color: var(--ayu-teal-dark);
+}
+
+.hero-section {
+  background: linear-gradient(135deg, rgba(240, 253, 250, 0.72) 0%, rgba(255, 255, 255, 0.65) 55%, rgba(224, 242, 254, 0.72) 100%);
+  backdrop-filter: blur(4px);
+  border-bottom: 1px solid var(--ayu-border);
+}
+
+.badge-mint {
+  background-color: var(--ayu-mint-soft);
+  color: var(--ayu-teal-dark);
+  border: 1px solid #A7F3D0;
+  font-weight: 600;
+}
+
+.card-ayu {
+  background: var(--ayu-surface);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--ayu-border);
+  border-radius: 1rem;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--ayu-blue-soft);
+  color: #0369A1;
+}
+
+.dual-clock-card {
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.94) 0%, rgba(2, 132, 199, 0.94) 100%);
+  color: #FFFFFF;
+  border-radius: 1rem;
+}
+
+.elderly-accessible .btn-lg-elderly {
+  min-height: 64px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  border-radius: 0.9rem;
+}
+
+.auth-shell {
+  min-height: 100vh;
+}
+
+.lang-select,
+.wallpaper-select {
+  min-width: 120px;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ayu-mint);
+}
+
+.tablet-thumb {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  border: 2px solid #CCFBF1;
+  background: #F0FDFA;
+  flex-shrink: 0;
+}
+
+.tablet-thumb-sm {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  flex-shrink: 0;
+}
+
+/* Mobile App bottom safe bar */
+@media (max-width: 767.98px) {
+  body {
+    padding-bottom: 68px;
+  }
+  .mobile-bottom-nav {
+    display: flex !important;
+  }
+}
+
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--ayu-border);
+  padding: 0.45rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom));
+  justify-content: space-around;
+  align-items: center;
+}
+
+.mobile-bottom-nav a,
+.mobile-bottom-nav button {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ayu-teal);
+  text-decoration: none;
+  background: none;
+  border: none;
+}

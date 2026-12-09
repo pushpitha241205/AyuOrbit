@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AyuOrbit — Offline Fallback</title>
+  <link rel="icon" href="/assets/img/ayuorbit-logo.svg" type="image/svg+xml" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/assets/css/ayuorbit.css" rel="stylesheet" />
+</head>
+<body class="d-flex align-items-center justify-content-center p-3">
+  <div class="card-ayu p-4 text-center" style="max-width: 440px; width: 100%;">
+    <img src="/assets/img/ayuorbit-logo.svg" alt="AyuOrbit" width="56" height="56" class="mb-3" />
+    <h1 class="h4 fw-bold text-teal mb-2">You Are Currently Offline</h1>
+    <p class="small text-secondary mb-3">
+      AyuOrbit cannot reach the server right now. Check your internet connection or verify that the server is running.
+    </p>
+    <div class="d-grid gap-2">
+      <button class="btn btn-ayu-primary" onclick="window.location.reload()">Retry Connection</button>
+      <a href="tel:112" class="btn btn-danger fw-bold">Emergency Call (112 / Local SOS)</a>
+    </div>
+  </div>
+</body>
+</html>

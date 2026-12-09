@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Round Tablet and Strip">
+  <defs>
+    <linearGradient id="trayBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <filter id="drop2" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="240" height="240" rx="28" fill="url(#trayBlue)"/>
+  <rect x="34" y="34" width="110" height="146" rx="14" fill="#CBD5E1" stroke="#64748B" stroke-width="2" filter="url(#drop2)"/>
+  <circle cx="67" cy="70" r="15" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <circle cx="111" cy="70" r="15" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <circle cx="67" cy="112" r="15" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <circle cx="111" cy="112" r="15" fill="#94A3B8" opacity="0.4"/>
+  <circle cx="67" cy="152" r="15" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <circle cx="111" cy="152" r="15" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <!-- Foreground round scored tablet -->
+  <g filter="url(#drop2)">
+    <circle cx="174" cy="158" r="32" fill="#FFFBEB" stroke="#E2E8F0" stroke-width="2"/>
+    <line x1="150" y1="158" x2="198" y2="158" stroke="#CBD5E1" stroke-width="2.5"/>
+  </g>
+</svg>

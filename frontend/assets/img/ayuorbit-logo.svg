@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="AyuOrbit Logo">
+  <defs>
+    <linearGradient id="orbitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="60%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="54" fill="#F0FDFA" stroke="url(#orbitGrad)" stroke-width="4"/>
+  <!-- Protective outer orbit arc -->
+  <path d="M 22 72 A 42 42 0 1 1 92 84" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 96 48 A 42 42 0 0 1 28 36" fill="none" stroke="#34D399" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 6"/>
+  <!-- Orbiting family/care nodes -->
+  <circle cx="94" cy="40" r="7" fill="#0284C7" stroke="#FFFFFF" stroke-width="2"/>
+  <circle cx="24" cy="76" r="7" fill="#34D399" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- Center heart + pulse -->
+  <path d="M60 83 C44 71 36 61 36 50 C36 41 43 35 51 35 C55.5 35 58.5 37.5 60 40.5 C61.5 37.5 64.5 35 69 35 C77 35 84 41 84 50 C84 61 76 71 60 83 Z" fill="#0F766E"/>
+  <polyline points="43,54 51,54 55,46 60,62 65,50 69,54 77,54" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

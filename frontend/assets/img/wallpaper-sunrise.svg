@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgSunrise" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEFCE8"/>
+      <stop offset="48%" stop-color="#F0FDFA"/>
+      <stop offset="100%" stop-color="#ECFDF5"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="22%" cy="22%" r="50%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#34D399" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bgSunrise)"/>
+  <rect width="1920" height="1080" fill="url(#sunGlow)"/>
+  <path d="M0,820 Q480,680 960,800 T1920,740 L1920,1080 L0,1080 Z" fill="#0F766E" fill-opacity="0.07"/>
+  <path d="M0,900 Q540,800 1080,890 T1920,850 L1920,1080 L0,1080 Z" fill="#F59E0B" fill-opacity="0.06"/>
+  <circle cx="380" cy="240" r="180" fill="none" stroke="#F59E0B" stroke-opacity="0.16" stroke-width="2.5"/>
+  <circle cx="380" cy="240" r="270" fill="none" stroke="#0F766E" stroke-opacity="0.10" stroke-width="2" stroke-dasharray="8 12"/>
+</svg>

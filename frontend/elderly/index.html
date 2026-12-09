@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elderly Portal — AyuOrbit</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/img/icon-192.png" />
+  <link rel="icon" href="/assets/img/ayuorbit-logo.svg" type="image/svg+xml" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/assets/css/ayuorbit.css" rel="stylesheet" />
+</head>
+<body class="elderly-accessible">
+  <nav class="navbar navbar-ayu py-2">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/index.html">
+        <img src="/assets/img/ayuorbit-logo.svg" alt="AyuOrbit" width="40" height="40" />
+        <span class="brand-title fs-4" data-i18n="brand_name">AyuOrbit</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <select class="form-select form-select-sm wallpaper-select" aria-label="Wallpaper" data-wallpaper-switcher>
+          <option value="serenity">Serenity</option>
+          <option value="sunrise">Sunrise</option>
+          <option value="ocean">Ocean Orbit</option>
+          <option value="clean">Clean White</option>
+        </select>
+        <select class="form-select form-select-sm lang-select" data-lang-switcher>
+          <option value="en">English</option>
+          <option value="te">తెలుగు</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button class="btn btn-outline-primary btn-sm" data-pwa-install-btn>Install App</button>
+        <button class="btn btn-outline-danger btn-sm" id="logoutBtn" data-i18n="nav_logout">Sign Out</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <!-- Identity + Local Time -->
+    <div class="card-ayu p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h1 class="h2 fw-bold mb-1" id="userFullName">Loading...</h1>
+          <div class="text-muted" id="userContactInfo"></div>
+          <div class="small text-secondary mt-1" id="elderlyMedicalBadge"></div>
+        </div>
+        <div class="text-md-end">
+          <span class="role-pill mb-2" id="userRoleBadge">Elderly Person</span>
+          <div class="fs-5 fw-bold text-teal" id="userLocalClock">--</div>
+          <div class="small text-muted" id="utcClock">--</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="elderlyFeedback" class="alert d-none fs-5" role="alert"></div>
+
+    <!-- Emergency SOS + Voice Assistant Row -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-5">
+        <div class="card-ayu p-4 h-100 border-danger border-2 text-center d-flex flex-column justify-content-between">
+          <div>
+            <h2 class="h4 fw-bold text-danger mb-2">Emergency Help (SOS)</h2>
+            <p class="text-secondary">
+              Press this button if you feel unwell, fell down, or need urgent assistance from your caregiver and family.
+            </p>
+          </div>
+          <button id="sosButton" class="btn btn-danger btn-lg-elderly w-100 py-4 shadow">
+            EMERGENCY SOS — SEND HELP NOW
+          </button>
+          <div class="mt-3 small text-muted" id="emergencyContactQuick"></div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="card-ayu p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h4 fw-bold mb-0">Voice Care Assistant (EN / TE / HI)</h2>
+            <button id="micBtn" class="btn btn-ayu-outline btn-sm">Speak Question</button>
+          </div>
+          <p class="small text-muted mb-3">
+            Ask: "What medicine should I take now?", "Have I missed any medicine?", "When is my next appointment?", "Call my daughter", or "I need help".
+          </p>
+          <div class="input-group input-group-lg mb-3">
+            <input type="text" class="form-control" id="voiceQueryInput" placeholder="Type or speak your question..." />
+            <button class="btn btn-ayu-primary" id="askVoiceBtn">Ask</button>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button class="btn btn-sm btn-light border quick-q" data-q="What medicine should I take now?">What medicine now?</button>
+            <button class="btn btn-sm btn-light border quick-q" data-q="Have I missed any medicine?">Missed medicine?</button>
+            <button class="btn btn-sm btn-light border quick-q" data-q="When is my next appointment?">Next appointment?</button>
+            <button class="btn btn-sm btn-light border quick-q" data-q="Call my daughter">Call family</button>
+          </div>
+          <div id="voiceReplyBox" class="p-3 rounded-3 bg-light border fs-5 text-dark d-none"></div>
+          <div id="voiceActionBox" class="mt-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Medicine Schedule -->
+    <div class="card-ayu p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 fw-bold mb-0">Today's Medicines</h2>
+        <button class="btn btn-sm btn-ayu-outline" id="refreshMedsBtn">Refresh</button>
+      </div>
+      <div id="elderlyMedList" class="row g-3">
+        <div class="col-12 text-muted">Loading today's schedule...</div>
+      </div>
+    </div>
+
+    <!-- Upcoming Appointments + Preferences -->
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card-ayu p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Upcoming Appointments</h2>
+          <div id="elderlyAppointmentsList" class="small text-secondary">Loading...</div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card-ayu p-4 h-100">
+          <h2 class="h5 fw-bold mb-3" data-i18n="preferences_title">Global & Language Preferences</h2>
+          <div id="prefAlert" class="alert d-none"></div>
+          <form id="preferencesForm" class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="prefLanguage" data-i18n="language_label">Preferred Language</label>
+              <select class="form-select" id="prefLanguage"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="prefTimezone" data-i18n="timezone_label">Timezone</label>
+              <select class="form-select" id="prefTimezone">
+                <option value="Asia/Kolkata">Asia/Kolkata</option>
+                <option value="America/New_York">America/New_York</option>
+                <option value="Europe/London">Europe/London</option>
+                <option value="America/Toronto">America/Toronto</option>
+                <option value="Australia/Sydney">Australia/Sydney</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="prefDateFormat" data-i18n="date_format_label">Date Format</label>
+              <select class="form-select" id="prefDateFormat"><option value="DD/MM/YYYY">DD/MM/YYYY</option><option value="MM/DD/YYYY">MM/DD/YYYY</option><option value="YYYY-MM-DD">YYYY-MM-DD</option></select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="prefCurrency" data-i18n="currency_label">Currency</label>
+              <select class="form-select" id="prefCurrency"><option value="INR">INR</option><option value="USD">USD</option><option value="GBP">GBP</option></select>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-ayu-primary w-100" data-i18n="save_preferences">Save Preferences</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="#elderlyMedList">Medicines</a>
+    <a href="#voiceQueryInput">Voice AI</a>
+    <a href="#sosButton" class="text-danger">SOS</a>
+    <button type="button" data-pwa-install-btn>Install App</button>
+  </nav>
+
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/timezone.js"></script>
+  <script src="/assets/js/auth.js"></script>
+  <script src="/assets/js/wallpaper.js"></script>
+  <script src="/assets/js/pwa-install.js"></script>
+  <script src="/assets/js/dashboard-shell.js"></script>
+  <script>
+    let activeElderlyId = null;
+
+    function showFeedback(msg, type = "success") {
+      const box = document.getElementById("elderlyFeedback");
+      box.textContent = msg;
+      box.className = `alert alert-${type} fs-5`;
+    }
+
+    function speakText(text, lang) {
+      if (!("speechSynthesis" in window)) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : "en-US";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function loadElderlySchedule() {
+      if (!activeElderlyId) return;
+      const list = document.getElementById("elderlyMedList");
+      const logs = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/medication-logs?days=1`);
+      list.innerHTML = "";
+      if (!logs.length) {
+        const empty = document.createElement("div");
+        empty.className = "col-12 text-muted";
+        empty.textContent = "No medicines scheduled today.";
+        list.appendChild(empty);
+        return;
+      }
+      logs.forEach((log) => {
+        const col = document.createElement("div");
+        col.className = "col-md-6";
+        const card = document.createElement("div");
+        card.className = "p-4 border rounded-4 h-100 bg-white shadow-sm";
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "d-flex align-items-center gap-3 mb-3";
+
+        const img = document.createElement("img");
+        img.src = log.medicine_image_url || "/assets/img/tablet-metformin.png";
+        img.alt = log.medicine_name;
+        img.className = "tablet-thumb";
+
+        const textWrap = document.createElement("div");
+        const title = document.createElement("h3");
+        title.className = "h4 fw-bold mb-1";
+        title.textContent = `${log.medicine_name} (${log.dosage})`;
+
+        const meta = document.createElement("div");
+        meta.className = "text-secondary";
+        meta.textContent = `${log.elderly_local_time.formatted_time} • ${log.food_instruction.replace("_", " ")} • Status: ${log.status}`;
+
+        textWrap.append(title, meta);
+        headerRow.append(img, textWrap);
+        card.append(headerRow);
+
+        if (log.status === "self_confirmed") {
+          const done = document.createElement("div");
+          done.className = "badge text-bg-success fs-6 py-2 px-3";
+          done.textContent = "Confirmed Taken";
+          card.appendChild(done);
+        } else {
+          const confirmBtn = document.createElement("button");
+          confirmBtn.className = "btn btn-success btn-lg-elderly w-100 mb-2";
+          confirmBtn.textContent = "I HAVE TAKEN MY MEDICINE";
+          confirmBtn.addEventListener("click", async () => {
+            try {
+              await AyuAPI.request(`/medication-logs/${log.id}/confirm`, {
+                method: "POST",
+                body: JSON.stringify({ confirmation_method: "in_app_button" }),
+              });
+              showFeedback(`Confirmed: ${log.medicine_name} recorded and family notified.`);
+              await loadElderlySchedule();
+            } catch (err) {
+              showFeedback(err.message, "danger");
+            }
+          });
+
+          const dismissBtn = document.createElement("button");
+          dismissBtn.className = "btn btn-outline-secondary w-100";
+          dismissBtn.textContent = "Dismiss Alarm Only (Not Yet Taken)";
+          dismissBtn.addEventListener("click", async () => {
+            try {
+              await AyuAPI.request(`/medication-logs/${log.id}/dismiss-alarm`, { method: "POST" });
+              showFeedback("Alarm dismissed. Dose remains unconfirmed until you confirm taking it.", "warning");
+              await loadElderlySchedule();
+            } catch (err) {
+              showFeedback(err.message, "danger");
+            }
+          });
+
+          card.append(confirmBtn, dismissBtn);
+        }
+
+        col.appendChild(card);
+        list.appendChild(col);
+      });
+    }
+
+    async function askAssistant(queryText) {
+      if (!activeElderlyId || !queryText.trim()) return;
+      const lang = AyuI18n.currentLang || "en";
+      try {
+        const res = await AyuAPI.request("/ai/voice-query", {
+          method: "POST",
+          body: JSON.stringify({ elderly_id: activeElderlyId, query_text: queryText, language: lang }),
+        });
+        const box = document.getElementById("voiceReplyBox");
+        box.textContent = res.reply_text;
+        box.classList.remove("d-none");
+        speakText(res.reply_text, res.language);
+
+        const actionBox = document.getElementById("voiceActionBox");
+        actionBox.innerHTML = "";
+        if (res.action_hint && res.action_hint.startsWith("tel:")) {
+          const link = document.createElement("a");
+          link.href = res.action_hint;
+          link.className = "btn btn-ayu-primary";
+          link.textContent = `Call ${res.data?.name || "Family Contact"}`;
+          actionBox.appendChild(link);
+        } else if (res.action_hint === "trigger_sos") {
+          await triggerSOS("voice_assistant");
+        }
+      } catch (err) {
+        showFeedback(err.message, "danger");
+      }
+    }
+
+    async function triggerSOS(source = "in_app_sos") {
+      if (!activeElderlyId) return;
+      try {
+        await AyuAPI.request("/sos", {
+          method: "POST",
+          body: JSON.stringify({
+            elderly_id: activeElderlyId,
+            alert_type: "emergency_sos",
+            trigger_source: source,
+            severity: "critical",
+            message: "Elderly user pressed SOS button for immediate assistance.",
+          }),
+        });
+        showFeedback("EMERGENCY SOS SENT! Your caregiver and family members have been alerted.", "danger");
+      } catch (err) {
+        showFeedback(`Unable to reach server (${err.message}). Call emergency services or family directly.`, "danger");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initRoleDashboard({
+        allowedRoles: ["elderly"],
+        onReady: async () => {
+          const profiles = await AyuAPI.request("/elderly-profiles");
+          if (!profiles.length) {
+            showFeedback("No elderly profile is linked to this account yet. Ask family or admin to create one.", "warning");
+            return;
+          }
+          const profile = profiles[0];
+          activeElderlyId = profile.id;
+          document.getElementById("elderlyMedicalBadge").textContent =
+            `Blood Group: ${profile.blood_group || "N/A"} | Conditions: ${profile.medical_conditions || "None listed"}`;
+
+          await loadElderlySchedule();
+
+          const appts = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/appointments`);
+          const apptEl = document.getElementById("elderlyAppointmentsList");
+          apptEl.innerHTML = "";
+          if (!appts.length) {
+            apptEl.textContent = "No upcoming appointments.";
+          } else {
+            appts.slice(0, 4).forEach((a) => {
+              const div = document.createElement("div");
+              div.className = "border-bottom py-2";
+              div.textContent = `${a.elderly_local_time.formatted_datetime} — ${a.doctor_name} (${a.hospital_name}) [${a.status}]`;
+              apptEl.appendChild(div);
+            });
+          }
+
+          const contacts = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/emergency-contacts`);
+          if (contacts.length) {
+            const c = contacts[0];
+            document.getElementById("emergencyContactQuick").textContent =
+              `Primary Emergency Contact: ${c.full_name} (${c.phone_country_code} ${c.phone_number})`;
+          }
+
+          document.getElementById("sosButton").addEventListener("click", () => triggerSOS("in_app_sos"));
+          document.getElementById("refreshMedsBtn").addEventListener("click", loadElderlySchedule);
+          document.getElementById("askVoiceBtn").addEventListener("click", () => {
+            askAssistant(document.getElementById("voiceQueryInput").value);
+          });
+          document.querySelectorAll(".quick-q").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const q = btn.getAttribute("data-q");
+              document.getElementById("voiceQueryInput").value = q;
+              askAssistant(q);
+            });
+          });
+
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          document.getElementById("micBtn").addEventListener("click", () => {
+            if (!SpeechRec) {
+              showFeedback("Browser speech recognition is unavailable; please type your question.", "info");
+              return;
+            }
+            const rec = new SpeechRec();
+            const lang = AyuI18n.currentLang;
+            rec.lang = lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : "en-US";
+            rec.onresult = (ev) => {
+              const transcript = ev.results[0][0].transcript;
+              document.getElementById("voiceQueryInput").value = transcript;
+              askAssistant(transcript);
+            };
+            rec.start();
+          });
+        },
+      });
+    });
+  </script>
+</body>
+</html>

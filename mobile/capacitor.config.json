@@ -1,0 +1,17 @@
+{
+  "appId": "com.ayuorbit.healthcare",
+  "appName": "AyuOrbit",
+  "webDir": "../frontend",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#0F766E",
+      "showSpinner": false
+    }
+  }
+}

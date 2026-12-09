@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal — AyuOrbit</title>
+  <link rel="icon" href="/assets/img/ayuorbit-logo.svg" type="image/svg+xml" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/assets/css/ayuorbit.css" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar navbar-ayu py-2">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/index.html">
+        <img src="/assets/img/ayuorbit-logo.svg" alt="AyuOrbit" width="36" height="36" />
+        <span class="brand-title fs-5" data-i18n="brand_name">AyuOrbit</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <select class="form-select form-select-sm wallpaper-select" aria-label="Wallpaper" data-wallpaper-switcher>
+          <option value="serenity">Serenity</option>
+          <option value="sunrise">Sunrise</option>
+          <option value="ocean">Ocean Orbit</option>
+          <option value="clean">Clean White</option>
+        </select>
+        <select class="form-select form-select-sm lang-select" data-lang-switcher>
+          <option value="en">English</option>
+          <option value="te">తెలుగు</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button class="btn btn-outline-primary btn-sm" data-pwa-install-btn>Install App</button>
+        <button class="btn btn-outline-danger btn-sm" id="logoutBtn" data-i18n="nav_logout">Sign Out</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div class="card-ayu p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <span class="role-pill mb-2" id="userRoleBadge">Administrator</span>
+          <h1 class="h4 fw-bold mb-1" id="userFullName">Loading...</h1>
+          <div class="text-muted small" id="userContactInfo"></div>
+        </div>
+        <div class="text-md-end">
+          <div class="fw-bold text-teal" id="userLocalClock">--</div>
+          <div class="small text-muted" id="utcClock">--</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminMsg" class="alert d-none"></div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="card-ayu p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Registered Users</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle" id="usersTable">
+              <thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Timezone</th><th>Status</th></tr></thead>
+              <tbody><tr><td colspan="5" class="text-muted">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card-ayu p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Facilities & Caregiver Assignments</h2>
+          <form id="createFacilityForm" class="row g-2 small mb-3 pb-3 border-bottom">
+            <div class="col-6"><input class="form-control form-control-sm" id="facName" placeholder="Facility Name" required /></div>
+            <div class="col-6"><input class="form-control form-control-sm" id="facCity" placeholder="City" required /></div>
+            <div class="col-7"><input class="form-control form-control-sm" id="facAddr" placeholder="Address" required /></div>
+            <div class="col-5"><input class="form-control form-control-sm" id="facPhone" placeholder="Phone" required /></div>
+            <div class="col-12"><button type="submit" class="btn btn-ayu-primary btn-sm w-100">Add Facility</button></div>
+          </form>
+          <div id="facilitiesList" class="small">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card-ayu p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">ESP32 Smart Home & IoT Telemetry Simulator</h2>
+          <form id="iotIngestForm" class="row g-2 small mb-3">
+            <div class="col-6">
+              <label class="form-label">Device UID</label>
+              <input class="form-control form-control-sm" id="iotUid" value="ESP32-ROOM104-DEMO" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label">Event Type</label>
+              <select class="form-select form-select-sm" id="iotEventType">
+                <option value="vitals">Vitals (MAX30102)</option>
+                <option value="physical_sos_button">Physical SOS Button</option>
+                <option value="experimental_fall_alert">Experimental MPU6050 Fall</option>
+                <option value="door_opened">Door Opened Alert</option>
+                <option value="night_light_auto">Auto Night Light</option>
+              </select>
+            </div>
+            <div class="col-4"><label class="form-label">HR (bpm)</label><input type="number" class="form-control form-control-sm" id="iotHr" value="78" /></div>
+            <div class="col-4"><label class="form-label">Est. SpO2 %</label><input type="number" class="form-control form-control-sm" id="iotSpo2" value="97" /></div>
+            <div class="col-4"><label class="form-label">Temp °C</label><input type="number" step="0.1" class="form-control form-control-sm" id="iotTemp" value="36.8" /></div>
+            <div class="col-12"><button type="submit" class="btn btn-ayu-outline btn-sm w-100">Send IoT Telemetry Event</button></div>
+          </form>
+          <div id="iotDevicesList" class="small text-secondary">Loading devices...</div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card-ayu p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Recent Security Audit Logs</h2>
+          <div id="auditList" class="small text-secondary">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/timezone.js"></script>
+  <script src="/assets/js/auth.js"></script>
+  <script src="/assets/js/wallpaper.js"></script>
+  <script src="/assets/js/pwa-install.js"></script>
+  <script src="/assets/js/dashboard-shell.js"></script>
+  <script>
+    function showAdminMsg(msg, kind = "success") {
+      const box = document.getElementById("adminMsg");
+      box.textContent = msg;
+      box.className = `alert alert-${kind}`;
+    }
+
+    async function loadAdminData() {
+      const users = await AyuAPI.request("/users");
+      const tbody = document.querySelector("#usersTable tbody");
+      tbody.innerHTML = "";
+      users.forEach((u) => {
+        const tr = document.createElement("tr");
+        const tdName = document.createElement("td");
+        tdName.className = "fw-semibold";
+        tdName.textContent = u.full_name;
+        const tdRole = document.createElement("td");
+        const rb = document.createElement("span");
+        rb.className = "badge text-bg-light";
+        rb.textContent = u.role_name;
+        tdRole.appendChild(rb);
+        const tdEmail = document.createElement("td");
+        tdEmail.className = "small";
+        tdEmail.textContent = u.email;
+        const tdTz = document.createElement("td");
+        tdTz.className = "small";
+        tdTz.textContent = u.timezone;
+        const tdStatus = document.createElement("td");
+        const sb = document.createElement("span");
+        sb.className = u.is_active ? "badge text-bg-success" : "badge text-bg-secondary";
+        sb.textContent = u.is_active ? "Active" : "Inactive";
+        tdStatus.appendChild(sb);
+        tr.append(tdName, tdRole, tdEmail, tdTz, tdStatus);
+        tbody.appendChild(tr);
+      });
+
+      const facs = await AyuAPI.request("/facilities");
+      const facEl = document.getElementById("facilitiesList");
+      facEl.innerHTML = "";
+      facs.forEach((f) => {
+        const d = document.createElement("div");
+        d.className = "border-bottom py-1";
+        d.textContent = `${f.name} — ${f.city} (${f.timezone})`;
+        facEl.appendChild(d);
+      });
+
+      const devs = await AyuAPI.request("/iot/devices");
+      const devEl = document.getElementById("iotDevicesList");
+      devEl.innerHTML = "";
+      devs.forEach((d) => {
+        const item = document.createElement("div");
+        item.className = "border-bottom py-1";
+        item.textContent = `${d.device_uid} (${d.device_name}) — Status: ${d.status}`;
+        devEl.appendChild(item);
+      });
+
+      const logs = await AyuAPI.request("/users/audit-logs?limit=12");
+      const auditEl = document.getElementById("auditList");
+      auditEl.innerHTML = "";
+      logs.forEach((l) => {
+        const wrap = document.createElement("div");
+        wrap.className = "border-bottom py-2";
+        const act = document.createElement("div");
+        act.className = "fw-semibold text-dark";
+        act.textContent = l.action;
+        const ts = document.createElement("div");
+        ts.className = "text-muted";
+        ts.textContent = l.created_at_utc;
+        wrap.append(act, ts);
+        auditEl.appendChild(wrap);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initRoleDashboard({
+        allowedRoles: ["super_admin", "home_admin"],
+        onReady: async () => {
+          await loadAdminData();
+
+          document.getElementById("createFacilityForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              await AyuAPI.request("/facilities", {
+                method: "POST",
+                body: JSON.stringify({
+                  name: document.getElementById("facName").value,
+                  city: document.getElementById("facCity").value,
+                  address: document.getElementById("facAddr").value,
+                  phone: document.getElementById("facPhone").value,
+                }),
+              });
+              showAdminMsg("Facility added.");
+              e.target.reset();
+              await loadAdminData();
+            } catch (err) {
+              showAdminMsg(err.message, "danger");
+            }
+          });
+
+          document.getElementById("iotIngestForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              const res = await AyuAPI.request("/iot/ingest", {
+                method: "POST",
+                body: JSON.stringify({
+                  device_uid: document.getElementById("iotUid").value,
+                  event_type: document.getElementById("iotEventType").value,
+                  heart_rate_bpm: Number(document.getElementById("iotHr").value),
+                  estimated_spo2_pct: Number(document.getElementById("iotSpo2").value),
+                  temperature_c: Number(document.getElementById("iotTemp").value),
+                }),
+              });
+              showAdminMsg(`IoT event processed (${res.event_type}) -> device ${res.device_status}.`, "info");
+              await loadAdminData();
+            } catch (err) {
+              showAdminMsg(err.message, "danger");
+            }
+          });
+        },
+      });
+    });
+  </script>
+</body>
+</html>

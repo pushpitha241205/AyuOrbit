@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family & Guardian Dashboard — AyuOrbit</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/img/icon-192.png" />
+  <link rel="icon" href="/assets/img/ayuorbit-logo.svg" type="image/svg+xml" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/assets/css/ayuorbit.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="navbar navbar-ayu py-2">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/index.html">
+        <img src="/assets/img/ayuorbit-logo.svg" alt="AyuOrbit" width="36" height="36" />
+        <span class="brand-title fs-5" data-i18n="brand_name">AyuOrbit</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <select class="form-select form-select-sm wallpaper-select" aria-label="Wallpaper" data-wallpaper-switcher>
+          <option value="serenity">Serenity</option>
+          <option value="sunrise">Sunrise</option>
+          <option value="ocean">Ocean Orbit</option>
+          <option value="clean">Clean White</option>
+        </select>
+        <select class="form-select form-select-sm lang-select" data-lang-switcher>
+          <option value="en">English</option>
+          <option value="te">తెలుగు</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button class="btn btn-outline-primary btn-sm" data-pwa-install-btn>Install App</button>
+        <button class="btn btn-outline-danger btn-sm" id="logoutBtn" data-i18n="nav_logout">Sign Out</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <!-- Top User & Dual Timezone Header -->
+    <div class="card-ayu p-4 mb-4">
+      <div class="row align-items-center g-3">
+        <div class="col-lg-6">
+          <span class="role-pill mb-2" id="userRoleBadge">Family / Guardian</span>
+          <h1 class="h4 fw-bold mb-1" id="userFullName">Loading...</h1>
+          <div class="text-muted small" id="userContactInfo"></div>
+          <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+            <label class="small fw-semibold mb-0" for="profileSelect">Monitoring:</label>
+            <select id="profileSelect" class="form-select form-select-sm w-auto"></select>
+            <button class="btn btn-sm btn-ayu-outline" data-bs-toggle="modal" data-bs-target="#addProfileModal">+ Add Parent/Relative</button>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="dual-clock-card p-3">
+            <div class="row g-2 small">
+              <div class="col-sm-6">
+                <div class="opacity-75">Elderly Local Time (<span id="elderlyTzLabel">--</span>)</div>
+                <div class="fw-bold fs-6" id="elderlyDualClock">--</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="opacity-75">Your Local Time (<span id="viewerTzLabel">--</span>)</div>
+                <div class="fw-bold fs-6" id="userLocalClock">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="famAlertBox" class="alert d-none"></div>
+
+    <!-- Active Emergency Banner -->
+    <div id="sosBanner" class="alert alert-danger d-none shadow-sm"></div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-3 gap-2" id="famTabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabMedications">Medications & Stock</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabHealth">Health Trends & Vitals</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabRecords">Records & Appointments</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAlerts">Alerts & Permissions</button></li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- Tab 1: Medications & Inventory -->
+      <div class="tab-pane fade show active" id="tabMedications">
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <div class="card-ayu p-4 mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">Today's Medication Schedule (Dual-Time)</h2>
+                <button class="btn btn-sm btn-ayu-outline" id="runEscalationBtn">Check Escalations</button>
+              </div>
+              <div id="famMedLogs" class="small">Loading...</div>
+            </div>
+
+            <div class="card-ayu p-4">
+              <h2 class="h5 fw-bold mb-3">Medicine Inventory & Expiry Alerts</h2>
+              <div id="famInventoryList" class="small">Loading...</div>
+            </div>
+          </div>
+
+          <div class="col-lg-5">
+            <div class="card-ayu p-4">
+              <h2 class="h5 fw-bold mb-3">Add Prescribed Medicine</h2>
+              <form id="addMedicineForm" class="row g-2 small">
+                <div class="col-12"><label class="form-label">Medicine Name</label><input class="form-control form-control-sm" id="medName" required /></div>
+                <div class="col-6"><label class="form-label">Dosage</label><input class="form-control form-control-sm" id="medDosage" value="1 tablet" required /></div>
+                <div class="col-6"><label class="form-label">Strip Qty</label><input type="number" class="form-control form-control-sm" id="medStripQty" value="15" required /></div>
+                <div class="col-6"><label class="form-label">Schedule Time</label><input type="time" class="form-control form-control-sm" id="medTime" value="08:00" required /></div>
+                <div class="col-6">
+                  <label class="form-label">Food Instruction</label>
+                  <select class="form-select form-select-sm" id="medFood">
+                    <option value="after_food">After Food</option>
+                    <option value="before_food">Before Food</option>
+                    <option value="with_food">With Food</option>
+                    <option value="anytime">Anytime</option>
+                  </select>
+                </div>
+                <div class="col-4"><label class="form-label">Initial Stock</label><input type="number" class="form-control form-control-sm" id="medInitQty" value="15" /></div>
+                <div class="col-4"><label class="form-label">Refill Alert At</label><input type="number" class="form-control form-control-sm" id="medRefillAt" value="5" /></div>
+                <div class="col-4"><label class="form-label">Expiry Date</label><input type="date" class="form-control form-control-sm" id="medExpiry" /></div>
+                <div class="col-6">
+                  <label class="form-label">Tablet Photo Preset</label>
+                  <select class="form-select form-select-sm" id="medPresetImg">
+                    <option value="/assets/img/tablet-metformin.png">White Oval Tablet</option>
+                    <option value="/assets/img/tablet-amlodipine.png">Small Round Tablet</option>
+                    <option value="/assets/img/tablet-capsule.svg">Two-Tone Capsule</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label">Or Upload Tablet Photo</label>
+                  <input type="file" accept="image/*" class="form-control form-control-sm" id="medPhotoFile" />
+                </div>
+                <div class="col-12 mt-2"><button type="submit" class="btn btn-ayu-primary btn-sm w-100">Save Medicine & Schedule</button></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Health Trends & Vitals -->
+      <div class="tab-pane fade" id="tabHealth">
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="card-ayu p-4 h-100">
+              <h2 class="h5 fw-bold mb-1">Heart Rate & Estimated SpO2 Trends</h2>
+              <p class="small text-muted mb-3">Estimated wellness indicators only — not medical diagnoses.</p>
+              <canvas id="vitalsChart" height="120"></canvas>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card-ayu p-4 h-100">
+              <h2 class="h5 fw-bold mb-2">AI Health Trend Summary</h2>
+              <div id="aiTrendBox" class="small text-secondary">Loading analysis...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Medical Records & Appointments -->
+      <div class="tab-pane fade" id="tabRecords">
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="card-ayu p-4 mb-4">
+              <h2 class="h5 fw-bold mb-3">Upload Medical Record</h2>
+              <form id="uploadRecordForm" class="row g-2 small">
+                <div class="col-6">
+                  <label class="form-label">Report Type</label>
+                  <select class="form-select form-select-sm" id="recType">
+                    <option value="blood_report">Blood Report</option>
+                    <option value="prescription">Prescription</option>
+                    <option value="scan">Scan</option>
+                    <option value="discharge_summary">Discharge Summary</option>
+                  </select>
+                </div>
+                <div class="col-6"><label class="form-label">Title</label><input class="form-control form-control-sm" id="recTitle" required /></div>
+                <div class="col-6"><label class="form-label">Hospital</label><input class="form-control form-control-sm" id="recHospital" /></div>
+                <div class="col-6"><label class="form-label">Doctor</label><input class="form-control form-control-sm" id="recDoctor" /></div>
+                <div class="col-6"><label class="form-label">Visit Date</label><input type="date" class="form-control form-control-sm" id="recVisitDate" /></div>
+                <div class="col-6"><label class="form-label">File (PDF/Image/TXT)</label><input type="file" class="form-control form-control-sm" id="recFile" required /></div>
+                <div class="col-12 mt-2"><button type="submit" class="btn btn-ayu-primary btn-sm w-100">Upload Document</button></div>
+              </form>
+            </div>
+            <div class="card-ayu p-4">
+              <h2 class="h5 fw-bold mb-3">Medical Documents</h2>
+              <div id="famRecordsList" class="small">Loading...</div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="card-ayu p-4 mb-4">
+              <h2 class="h5 fw-bold mb-3">Book Doctor Appointment</h2>
+              <form id="bookApptForm" class="row g-2 small">
+                <div class="col-6"><label class="form-label">Doctor Name</label><input class="form-control form-control-sm" id="apptDoc" required /></div>
+                <div class="col-6"><label class="form-label">Hospital</label><input class="form-control form-control-sm" id="apptHosp" required /></div>
+                <div class="col-6"><label class="form-label">Local Date & Time</label><input type="datetime-local" class="form-control form-control-sm" id="apptDt" required /></div>
+                <div class="col-6"><label class="form-label">Reason</label><input class="form-control form-control-sm" id="apptReason" required /></div>
+                <div class="col-12 mt-2"><button type="submit" class="btn btn-ayu-primary btn-sm w-100">Book Appointment</button></div>
+              </form>
+            </div>
+            <div class="card-ayu p-4">
+              <h2 class="h5 fw-bold mb-3">Appointments (Dual-Time)</h2>
+              <div id="famApptsList" class="small">Loading...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Notifications, SOS History & Family Permissions -->
+      <div class="tab-pane fade" id="tabAlerts">
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="card-ayu p-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">Notifications Feed</h2>
+                <button class="btn btn-sm btn-ayu-outline" id="testEmailBtn">Send Test Email</button>
+              </div>
+              <div id="famNotifications" class="small">Loading...</div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card-ayu p-4 h-100">
+              <h2 class="h5 fw-bold mb-3">Authorized Family & Guardian Access</h2>
+              <div id="famPermissionsList" class="small mb-3">Loading...</div>
+              <form id="grantPermForm" class="row g-2 small border-top pt-3">
+                <div class="col-7"><input type="email" class="form-control form-control-sm" id="permEmail" placeholder="Family user email" required /></div>
+                <div class="col-5"><input type="text" class="form-control form-control-sm" id="permRel" placeholder="Relationship (son/daughter)" value="son" required /></div>
+                <div class="col-12"><button type="submit" class="btn btn-ayu-outline btn-sm w-100">Grant / Update Access</button></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add Elderly Profile Modal -->
+  <div class="modal fade" id="addProfileModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="addProfileForm">
+          <div class="modal-header"><h5 class="modal-title">Add Elderly Profile</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body row g-2 small">
+            <div class="col-12"><label class="form-label">Full Name</label><input class="form-control" id="epName" required /></div>
+            <div class="col-4"><label class="form-label">Age</label><input type="number" class="form-control" id="epAge" value="72" /></div>
+            <div class="col-4"><label class="form-label">Blood Group</label><input class="form-control" id="epBlood" value="O+" /></div>
+            <div class="col-4"><label class="form-label">Relationship</label><input class="form-control" id="epRel" value="mother" /></div>
+            <div class="col-6"><label class="form-label">Timezone</label><select class="form-select" id="epTz"><option value="Asia/Kolkata">Asia/Kolkata</option><option value="America/New_York">America/New_York</option><option value="Europe/London">Europe/London</option></select></div>
+            <div class="col-6"><label class="form-label">Language</label><select class="form-select" id="epLang"><option value="en">English</option><option value="te">Telugu</option><option value="hi">Hindi</option></select></div>
+            <div class="col-12"><label class="form-label">Medical Conditions</label><input class="form-control" id="epCond" /></div>
+          </div>
+          <div class="modal-footer"><button type="submit" class="btn btn-ayu-primary">Create Profile</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="#tabMedications">Meds</a>
+    <a href="#tabHealth">Vitals</a>
+    <a href="#tabRecords">Records</a>
+    <button type="button" data-pwa-install-btn>Install App</button>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/timezone.js"></script>
+  <script src="/assets/js/auth.js"></script>
+  <script src="/assets/js/wallpaper.js"></script>
+  <script src="/assets/js/pwa-install.js"></script>
+  <script src="/assets/js/dashboard-shell.js"></script>
+  <script>
+    let profiles = [];
+    let currentProfile = null;
+    let currentUser = null;
+    let vitalsChart = null;
+    let dualClockTimer = null;
+
+    function notifyUser(msg, kind = "success") {
+      const box = document.getElementById("famAlertBox");
+      box.textContent = msg;
+      box.className = `alert alert-${kind}`;
+    }
+
+    async function loadSelectedProfileData() {
+      if (!currentProfile) return;
+      const eid = currentProfile.id;
+
+      document.getElementById("elderlyTzLabel").textContent = currentProfile.timezone;
+      document.getElementById("viewerTzLabel").textContent = currentUser.timezone;
+      if (dualClockTimer) clearInterval(dualClockTimer);
+      dualClockTimer = AyuTimezone.startDualClock(
+        document.getElementById("elderlyDualClock"),
+        null,
+        currentProfile.timezone,
+        currentUser.timezone
+      );
+
+      // 1. Medication Logs
+      const logs = await AyuAPI.request(`/elderly-profiles/${eid}/medication-logs?days=1`);
+      const logsEl = document.getElementById("famMedLogs");
+      logsEl.innerHTML = "";
+      if (!logs.length) {
+        logsEl.textContent = "No doses scheduled today.";
+      } else {
+        logs.forEach((l) => {
+          const row = document.createElement("div");
+          row.className = "border-bottom py-2 d-flex justify-content-between align-items-center gap-2";
+          const leftWrap = document.createElement("div");
+          leftWrap.className = "d-flex align-items-center gap-2";
+          const thumb = document.createElement("img");
+          thumb.src = l.medicine_image_url || "/assets/img/tablet-metformin.png";
+          thumb.alt = l.medicine_name;
+          thumb.className = "tablet-thumb-sm";
+
+          const left = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "fw-semibold";
+          title.textContent = `${l.medicine_name} (${l.dosage})`;
+          const sub = document.createElement("div");
+          sub.className = "text-muted";
+          sub.textContent = `Elderly: ${l.elderly_local_time.formatted_time} | Your time: ${l.viewer_local_time.formatted_time}`;
+          left.append(title, sub);
+          leftWrap.append(thumb, left);
+
+          const badge = document.createElement("span");
+          const badgeClass =
+            l.status === "self_confirmed" ? "text-bg-success" : l.status === "missed" ? "text-bg-danger" : "text-bg-warning";
+          badge.className = `badge ${badgeClass}`;
+          badge.textContent = l.status;
+          row.append(leftWrap, badge);
+          logsEl.appendChild(row);
+        });
+      }
+
+      // 2. Inventory
+      const inv = await AyuAPI.request(`/elderly-profiles/${eid}/inventory`);
+      const invEl = document.getElementById("famInventoryList");
+      invEl.innerHTML = "";
+      inv.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "border-bottom py-2 d-flex justify-content-between align-items-center";
+        const info = document.createElement("div");
+        info.innerHTML = "";
+        const name = document.createElement("div");
+        name.className = "fw-semibold";
+        name.textContent = `${item.medicine_name}: ${item.remaining_quantity} remaining`;
+        const meta = document.createElement("div");
+        meta.className = "text-muted";
+        meta.textContent = `Est. finish: ${item.estimated_finish_date || "N/A"} | Expiry: ${item.expiry_date || "N/A"}`;
+        info.append(name, meta);
+
+        const flags = document.createElement("div");
+        if (item.is_low_stock) {
+          const b = document.createElement("span");
+          b.className = "badge text-bg-warning me-1";
+          b.textContent = "Low Stock";
+          flags.appendChild(b);
+        }
+        if (item.is_expired || item.is_expiring_soon) {
+          const b = document.createElement("span");
+          b.className = "badge text-bg-danger";
+          b.textContent = item.is_expired ? "Expired" : "Expiring Soon";
+          flags.appendChild(b);
+        }
+        div.append(info, flags);
+        invEl.appendChild(div);
+      });
+
+      // 3. Health Readings & AI Trend
+      const readings = await AyuAPI.request(`/elderly-profiles/${eid}/health-readings?limit=15`);
+      const ordered = [...readings].reverse();
+      const ctx = document.getElementById("vitalsChart");
+      if (vitalsChart) vitalsChart.destroy();
+      vitalsChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: ordered.map((r) => new Date(r.recorded_at_utc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })),
+          datasets: [
+            { label: "Heart Rate (bpm)", data: ordered.map((r) => r.heart_rate_bpm), borderColor: "#0F766E", tension: 0.3 },
+            { label: "Est. SpO2 (%)", data: ordered.map((r) => r.estimated_spo2_pct), borderColor: "#0284C7", tension: 0.3 },
+          ],
+        },
+      });
+
+      const trend = await AyuAPI.request(`/ai/elderly-profiles/${eid}/health-trends`);
+      const trendBox = document.getElementById("aiTrendBox");
+      trendBox.innerHTML = "";
+      const p1 = document.createElement("p");
+      p1.textContent = `Model: ${trend.ml_model} | Readings: ${trend.reading_count} | Anomaly: ${trend.ml_anomaly_detected ? "Detected" : "None"}`;
+      const p2 = document.createElement("p");
+      p2.textContent = trend.rule_alerts?.length ? `Alerts: ${trend.rule_alerts.join("; ")}` : "All rule-based thresholds normal.";
+      const p3 = document.createElement("p");
+      p3.className = "text-muted fst-italic mb-0";
+      p3.textContent = trend.disclaimer;
+      trendBox.append(p1, p2, p3);
+
+      // 4. Records & Appointments
+      const recs = await AyuAPI.request(`/elderly-profiles/${eid}/medical-records`);
+      const recsEl = document.getElementById("famRecordsList");
+      recsEl.innerHTML = "";
+      recs.forEach((r) => {
+        const div = document.createElement("div");
+        div.className = "border-bottom py-2 d-flex justify-content-between align-items-center";
+        const span = document.createElement("span");
+        span.textContent = `${r.title} (${r.report_type})`;
+        const btn = document.createElement("button");
+        btn.className = "btn btn-sm btn-ayu-outline";
+        btn.textContent = "Download";
+        btn.addEventListener("click", async () => {
+          const res = await fetch(r.download_url, {
+            headers: { Authorization: `Bearer ${AyuAPI.getAccessToken()}` },
+          });
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = r.title;
+          a.click();
+        });
+        div.append(span, btn);
+        recsEl.appendChild(div);
+      });
+
+      const appts = await AyuAPI.request(`/elderly-profiles/${eid}/appointments`);
+      const apptsEl = document.getElementById("famApptsList");
+      apptsEl.innerHTML = "";
+      appts.forEach((a) => {
+        const div = document.createElement("div");
+        div.className = "border-bottom py-2";
+        div.textContent = `${a.doctor_name} @ ${a.hospital_name} — Elderly: ${a.elderly_local_time.formatted_datetime} | Yours: ${a.viewer_local_time.formatted_datetime}`;
+        apptsEl.appendChild(div);
+      });
+
+      // 5. Active SOS & Notifications & Permissions
+      const activeAlerts = await AyuAPI.request("/emergency-alerts/active");
+      const sosBanner = document.getElementById("sosBanner");
+      if (activeAlerts.length) {
+        sosBanner.classList.remove("d-none");
+        sosBanner.textContent = `ACTIVE EMERGENCY ALERT: ${activeAlerts[0].elderly_name} — ${activeAlerts[0].message}`;
+      } else {
+        sosBanner.classList.add("d-none");
+      }
+
+      const notifs = await AyuAPI.request("/notifications?limit=12");
+      const notifsEl = document.getElementById("famNotifications");
+      notifsEl.innerHTML = "";
+      notifs.forEach((n) => {
+        const div = document.createElement("div");
+        div.className = "border-bottom py-2";
+        const t = document.createElement("div");
+        t.className = "fw-semibold";
+        t.textContent = n.title;
+        const b = document.createElement("div");
+        b.className = "text-muted";
+        b.textContent = `${n.body} (${n.viewer_local_time.formatted_datetime})`;
+        div.append(t, b);
+        notifsEl.appendChild(div);
+      });
+
+      const perms = await AyuAPI.request(`/elderly-profiles/${eid}/family-permissions`);
+      const permsEl = document.getElementById("famPermissionsList");
+      permsEl.innerHTML = "";
+      perms.forEach((p) => {
+        const div = document.createElement("div");
+        div.className = "border-bottom py-1";
+        div.textContent = `${p.user_full_name} (${p.relationship_type}) — ${p.user_timezone} ${p.revoked_at ? "[Revoked]" : "[Active]"}`;
+        permsEl.appendChild(div);
+      });
+    }
+
+    function connectWebSocket() {
+      const token = AyuAPI.getAccessToken();
+      if (!token) return;
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${window.location.host}/api/v1/ws/alerts?token=${encodeURIComponent(token)}`);
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.event === "emergency_sos") {
+          const banner = document.getElementById("sosBanner");
+          banner.classList.remove("d-none");
+          banner.textContent = `LIVE SOS ALERT: ${msg.elderly_name} — ${msg.message}`;
+        }
+      };
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initRoleDashboard({
+        allowedRoles: ["family", "guardian"],
+        onReady: async (user) => {
+          currentUser = user;
+          connectWebSocket();
+
+          const refreshProfiles = async () => {
+            profiles = await AyuAPI.request("/elderly-profiles");
+            const sel = document.getElementById("profileSelect");
+            sel.innerHTML = "";
+            profiles.forEach((p) => {
+              const opt = document.createElement("option");
+              opt.value = p.id;
+              opt.textContent = `${p.full_name} (${p.timezone})`;
+              sel.appendChild(opt);
+            });
+            if (profiles.length) {
+              currentProfile = profiles[0];
+              await loadSelectedProfileData();
+            }
+          };
+
+          await refreshProfiles();
+
+          document.getElementById("profileSelect").addEventListener("change", async (e) => {
+            currentProfile = profiles.find((p) => String(p.id) === e.target.value);
+            await loadSelectedProfileData();
+          });
+
+          document.getElementById("runEscalationBtn").addEventListener("click", async () => {
+            if (!currentProfile) return;
+            const res = await AyuAPI.request(`/medications/evaluate-escalations?elderly_id=${currentProfile.id}`, { method: "POST" });
+            notifyUser(`Evaluated ${res.evaluated} open doses; escalated: ${res.escalated}, marked missed: ${res.marked_missed}.`, "info");
+            await loadSelectedProfileData();
+          });
+
+          document.getElementById("addMedicineForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentProfile) return;
+            try {
+              let imageUrl = document.getElementById("medPresetImg").value;
+              const photoInput = document.getElementById("medPhotoFile");
+              if (photoInput.files && photoInput.files[0]) {
+                const imgFd = new FormData();
+                imgFd.append("file", photoInput.files[0]);
+                const upRes = await AyuAPI.request("/medicines/upload-image", { method: "POST", body: imgFd });
+                imageUrl = upRes.image_url;
+              }
+              await AyuAPI.request("/medicines", {
+                method: "POST",
+                body: JSON.stringify({
+                  elderly_id: currentProfile.id,
+                  name: document.getElementById("medName").value,
+                  dosage: document.getElementById("medDosage").value,
+                  quantity_per_strip: Number(document.getElementById("medStripQty").value),
+                  daily_frequency: 1,
+                  food_instruction: document.getElementById("medFood").value,
+                  start_date: new Date().toISOString().slice(0, 10),
+                  medicine_image_url: imageUrl,
+                  schedules: [{ scheduled_time_local: document.getElementById("medTime").value + ":00" }],
+                  initial_quantity: Number(document.getElementById("medInitQty").value),
+                  refill_threshold: Number(document.getElementById("medRefillAt").value),
+                  expiry_date: document.getElementById("medExpiry").value || null,
+                }),
+              });
+              notifyUser("Medicine, schedule, and tablet photo saved.");
+              e.target.reset();
+              await loadSelectedProfileData();
+            } catch (err) {
+              notifyUser(err.message, "danger");
+            }
+          });
+
+          document.getElementById("testEmailBtn").addEventListener("click", async () => {
+            try {
+              const res = await AyuAPI.request("/auth/test-email", { method: "POST" });
+              notifyUser(`Test email to ${res.email}: ${res.status}`, res.status === "sent" ? "success" : "info");
+            } catch (err) {
+              notifyUser(err.message, "danger");
+            }
+          });
+
+          document.getElementById("uploadRecordForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentProfile) return;
+            const fd = new FormData();
+            fd.append("elderly_id", currentProfile.id);
+            fd.append("report_type", document.getElementById("recType").value);
+            fd.append("title", document.getElementById("recTitle").value);
+            fd.append("hospital_name", document.getElementById("recHospital").value);
+            fd.append("doctor_name", document.getElementById("recDoctor").value);
+            if (document.getElementById("recVisitDate").value) {
+              fd.append("visit_date", document.getElementById("recVisitDate").value);
+            }
+            fd.append("file", document.getElementById("recFile").files[0]);
+            try {
+              await AyuAPI.request("/medical-records", { method: "POST", body: fd });
+              notifyUser("Medical document uploaded securely.");
+              e.target.reset();
+              await loadSelectedProfileData();
+            } catch (err) {
+              notifyUser(err.message, "danger");
+            }
+          });
+
+          document.getElementById("bookApptForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentProfile) return;
+            try {
+              await AyuAPI.request("/appointments", {
+                method: "POST",
+                body: JSON.stringify({
+                  elderly_id: currentProfile.id,
+                  doctor_name: document.getElementById("apptDoc").value,
+                  hospital_name: document.getElementById("apptHosp").value,
+                  appointment_datetime_local: document.getElementById("apptDt").value,
+                  reason: document.getElementById("apptReason").value,
+                }),
+              });
+              notifyUser("Doctor appointment scheduled.");
+              e.target.reset();
+              await loadSelectedProfileData();
+            } catch (err) {
+              notifyUser(err.message, "danger");
+            }
+          });
+
+          document.getElementById("grantPermForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentProfile) return;
+            try {
+              await AyuAPI.request(`/elderly-profiles/${currentProfile.id}/family-permissions`, {
+                method: "POST",
+                body: JSON.stringify({
+                  user_email: document.getElementById("permEmail").value,
+                  relationship_type: document.getElementById("permRel").value,
+                }),
+              });
+              notifyUser("Family access permissions updated.");
+              e.target.reset();
+              await loadSelectedProfileData();
+            } catch (err) {
+              notifyUser(err.message, "danger");
+            }
+          });
+
+          document.getElementById("addProfileForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              await AyuAPI.request("/elderly-profiles", {
+                method: "POST",
+                body: JSON.stringify({
+                  full_name: document.getElementById("epName").value,
+                  age: Number(document.getElementById("epAge").value),
+                  blood_group: document.getElementById("epBlood").value,
+                  relationship_to_creator: document.getElementById("epRel").value,
+                  timezone: document.getElementById("epTz").value,
+                  preferred_language: document.getElementById("epLang").value,
+                  medical_conditions: document.getElementById("epCond").value,
+                }),
+              });
+              bootstrap.Modal.getInstance(document.getElementById("addProfileModal")).hide();
+              await refreshProfiles();
+            } catch (err) {
+              notifyUser(err.message, "danger");
+            }
+          });
+        },
+      });
+    });
+  </script>
+</body>
+</html>

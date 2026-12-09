@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="White Oval Tablet and Strip">
+  <defs>
+    <linearGradient id="trayTeal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDFA"/>
+      <stop offset="100%" stop-color="#CCFBF1"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <filter id="drop" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="240" height="240" rx="28" fill="url(#trayTeal)"/>
+  <!-- Blister strip -->
+  <rect x="28" y="34" width="112" height="156" rx="14" fill="url(#foil)" stroke="#64748B" stroke-width="2" filter="url(#drop)"/>
+  <ellipse cx="62" cy="70" rx="20" ry="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <ellipse cx="106" cy="70" rx="20" ry="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <ellipse cx="62" cy="112" rx="20" ry="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <ellipse cx="106" cy="112" rx="20" ry="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <ellipse cx="62" cy="154" rx="20" ry="12" fill="#CBD5E1" opacity="0.5"/>
+  <ellipse cx="106" cy="154" rx="20" ry="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <!-- Loose white oval tablet in foreground -->
+  <g transform="rotate(-22 172 152)" filter="url(#drop)">
+    <rect x="136" y="132" width="74" height="40" rx="20" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+    <line x1="173" y1="136" x2="173" y2="168" stroke="#94A3B8" stroke-width="2"/>
+  </g>
+</svg>
