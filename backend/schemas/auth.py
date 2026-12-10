@@ -5,6 +5,8 @@ from zoneinfo import available_timezones
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from backend.schemas.validators import normalize_phone_country_code
+
 
 SUPPORTED_LANGUAGES = ("en", "te", "hi")
 SELF_REGISTRABLE_ROLES = ("elderly", "family", "guardian", "caregiver", "doctor")
@@ -47,7 +49,7 @@ class UserOut(BaseModel):
 class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=150)
     email: EmailStr
-    phone_country_code: str = Field(default="+91", pattern=r"^\+\d{1,4}$")
+    phone_country_code: str = Field(default="+91")
     phone_number: str = Field(..., min_length=6, max_length=20)
     password: str = Field(..., min_length=8, max_length=128)
     role_name: Literal["elderly", "family", "guardian", "caregiver", "doctor"] = "family"
@@ -56,6 +58,11 @@ class RegisterRequest(BaseModel):
     timezone: str = Field(default="Asia/Kolkata", min_length=2, max_length=64)
     date_format: Literal["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"] = "DD/MM/YYYY"
     currency_code: Literal["INR", "USD", "GBP", "CAD", "AUD", "EUR", "SGD", "AED"] = "INR"
+
+    @field_validator("phone_country_code", mode="before")
+    @classmethod
+    def _validate_phone_country_code(cls, v: str) -> str:
+        return normalize_phone_country_code(v)
 
     @field_validator("phone_number")
     @classmethod

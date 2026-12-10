@@ -70,7 +70,14 @@ const AyuAPI = {
     if (!response.ok) {
       const detail =
         (payload && payload.detail && typeof payload.detail === "string" && payload.detail) ||
-        (payload && Array.isArray(payload.detail) && payload.detail.map((e) => e.msg).join(", ")) ||
+        (payload &&
+          Array.isArray(payload.detail) &&
+          payload.detail
+            .map((e) => {
+              const field = Array.isArray(e.loc) && e.loc.length ? e.loc[e.loc.length - 1] : null;
+              return field && field !== "body" ? `${field}: ${e.msg}` : e.msg;
+            })
+            .join("; ")) ||
         `Request failed (${response.status})`;
       throw new Error(detail);
     }

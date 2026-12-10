@@ -2,19 +2,26 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from backend.schemas.validators import normalize_phone_country_code
 
 
 class EmergencyContactCreate(BaseModel):
     elderly_id: int
     full_name: str = Field(..., min_length=2, max_length=150)
     relationship_label: str = Field(..., min_length=2, max_length=60)
-    phone_country_code: str = Field(default="+91", pattern=r"^\+\d{1,4}$")
+    phone_country_code: str = Field(default="+91")
     phone_number: str = Field(..., min_length=6, max_length=30)
     email: Optional[EmailStr] = None
     priority_order: int = Field(default=1, ge=1, le=20)
     notify_sms: bool = True
     notify_call: bool = False
+
+    @field_validator("phone_country_code", mode="before")
+    @classmethod
+    def _validate_phone_country_code(cls, v: str) -> str:
+        return normalize_phone_country_code(v)
 
 
 class EmergencyContactOut(BaseModel):

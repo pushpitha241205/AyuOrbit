@@ -129,6 +129,21 @@ def test_register_login_refresh_and_preferences(test_client: TestClient):
     )
     assert bad_role.status_code == 422
 
+    # Valid registration with un-prefixed country code ('91') normalizes cleanly to '+91'
+    reg_norm = test_client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Raju Rao",
+            "email": "raju@example.com",
+            "phone_country_code": "91",
+            "phone_number": "9123456700",
+            "password": "Password123",
+            "role_name": "family",
+        },
+    )
+    assert reg_norm.status_code == 201
+    assert reg_norm.json()["user"]["phone_country_code"] == "+91"
+
     # Valid registration for remote daughter in USA
     reg = test_client.post(
         "/api/v1/auth/register",
