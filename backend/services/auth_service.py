@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from backend.config import get_settings
 from backend.database import get_db, utcnow
-from backend.models.user import PasswordResetToken, Role, User
+from backend.models.user import EmailVerificationCode, PasswordResetToken, Role, User
 from backend.schemas.auth import (
     ForgotPasswordResponse,
     RegisterRequest,
@@ -242,6 +242,84 @@ def authenticate_user(
     )
     db.commit()
     db.refresh(user)
+    return db.scalar(select(User).options(joinedload(User.role)).where(User.id == user.id))
+
+
+def create_login_verification_code(
+    db: Session,
+    user: User,
+    request: Optional[Request] = None,
+) -> tuple[str, str]:
+    """Generate a single-use 6-digit email verification code valid for 10 minutes."""
+    raw_code = f"{100000 + secrets.randbelow(900000)}"
+    code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
+    entry = EmailVerificationCode(
+        user_id=user.id,
+        code_hash=code_hash,
+        expires_at=utcnow() + timedelta(minutes=10),
+    )
+    db.add(entry)
+    log_audit_event(
+        db,
+        action="user.login_code_issued",
+        resource_type="user",
+        user_id=user.id,
+        resource_id=str(user.id),
+        request=request,
+    )
+    db.commit()
+    local_part, _, domain_part = user.email.partition("@")
+    masked = f"{local_part[:2]}***@{domain_part}" if len(local_part) > 2 else f"***@{domain_part}"
+    return raw_code, masked
+
+
+def verify_login_verification_code(
+    db: Session,
+    identifier: str,
+    code: str,
+    request: Optional[Request] = None,
+) -> User:
+    """Validate 6-digit OTP code and return the authenticated user."""
+    ident = identifier.strip()
+    ident_lower = ident.lower()
+    digits_only = "".join(ch for ch in ident if ch.isdigit())
+    filters = [User.email == ident_lower]
+    if digits_only:
+        filters.append(User.phone_number == digits_only)
+
+    user = db.scalar(select(User).options(joinedload(User.role)).where(or_(*filters)))
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid user or code.")
+
+    code_hash = hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
+    entry = db.scalar(
+        select(EmailVerificationCode)
+        .where(
+            EmailVerificationCode.user_id == user.id,
+            EmailVerificationCode.code_hash == code_hash,
+            EmailVerificationCode.used_at.is_(None),
+        )
+        .order_by(EmailVerificationCode.id.desc())
+    )
+    if not entry:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid verification code.")
+
+    exp = entry.expires_at if entry.expires_at.tzinfo else entry.expires_at.replace(tzinfo=timezone.utc)
+    if exp < utcnow():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Verification code has expired.")
+
+    entry.used_at = utcnow()
+    user.is_verified = True
+    user.last_login_at = utcnow()
+    log_audit_event(
+        db,
+        action="user.login_otp_verified",
+        resource_type="user",
+        user_id=user.id,
+        resource_id=str(user.id),
+        request=request,
+    )
+    db.commit()
     return db.scalar(select(User).options(joinedload(User.role)).where(User.id == user.id))
 
 

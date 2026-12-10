@@ -1,3 +1,4 @@
+import asyncio
 import smtplib
 from collections import defaultdict
 from email.message import EmailMessage
@@ -49,6 +50,17 @@ class WebSocketManager:
 
 
 ws_manager = WebSocketManager()
+
+
+def schedule_ws_broadcast(user_ids: list[int], payload: dict[str, Any]) -> None:
+    """Safely schedule a WebSocket broadcast if an asyncio loop is active."""
+    if not user_ids:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+        loop.create_task(ws_manager.broadcast_to_users(user_ids, payload))
+    except RuntimeError:
+        pass
 
 
 def _send_email_if_configured(to_email: str, subject: str, body: str) -> str:

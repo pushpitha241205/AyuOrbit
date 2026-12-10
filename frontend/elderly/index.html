@@ -17,7 +17,8 @@
         <img src="/assets/img/ayuorbit-logo.svg" alt="AyuOrbit" width="40" height="40" />
         <span class="brand-title fs-4" data-i18n="brand_name">AyuOrbit</span>
       </a>
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-outline-warning btn-sm fw-semibold" data-alarm-enable-btn onclick="AyuAlarm.unlockAudio()">Enable Alarm Sound</button>
         <select class="form-select form-select-sm wallpaper-select" aria-label="Wallpaper" data-wallpaper-switcher>
           <option value="serenity">Serenity</option>
           <option value="sunrise">Sunrise</option>
@@ -53,6 +54,21 @@
     </div>
 
     <div id="elderlyFeedback" class="alert d-none fs-5" role="alert"></div>
+
+    <!-- Setup Profile & Link Guardian (shown if no ElderlyProfile linked yet) -->
+    <div id="setupProfileCard" class="card-ayu p-4 mb-4 border-primary border-2 d-none">
+      <h2 class="h4 fw-bold text-teal mb-2">Complete Your Care Profile & Link Guardian</h2>
+      <p class="small text-secondary mb-3">
+        Create your profile once and enter your Guardian/Family member's email (e.g. Varu) so missed-dose alarms and SOS alerts reach them automatically.
+      </p>
+      <form id="selfSetupForm" class="row g-3">
+        <div class="col-md-4"><label class="form-label fw-semibold">Your Name</label><input class="form-control" id="selfName" required /></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Age</label><input type="number" class="form-control" id="selfAge" value="68" /></div>
+        <div class="col-md-6"><label class="form-label fw-semibold">Guardian / Family Email (Optional)</label><input type="email" class="form-control" id="selfGuardianEmail" placeholder="varu@example.com" /></div>
+        <div class="col-md-6"><label class="form-label fw-semibold">Medical Conditions (e.g. Fever, BP)</label><input class="form-control" id="selfCond" placeholder="Fever" /></div>
+        <div class="col-md-6 d-flex align-items-end"><button type="submit" class="btn btn-ayu-primary w-100">Save Profile & Link Guardian</button></div>
+      </form>
+    </div>
 
     <!-- Emergency SOS + Voice Assistant Row -->
     <div class="row g-4 mb-4">
@@ -92,6 +108,38 @@
           </div>
           <div id="voiceReplyBox" class="p-3 rounded-3 bg-light border fs-5 text-dark d-none"></div>
           <div id="voiceActionBox" class="mt-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Set Medicine / Fever Alarm + Link Guardian -->
+    <div class="card-ayu p-4 mb-4">
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <h2 class="h5 fw-bold mb-3">Set New Medicine / Fever Alarm</h2>
+          <form id="elderAddMedForm" class="row g-2 small">
+            <div class="col-md-5"><label class="form-label">Medicine (e.g. Fever Tablet)</label><input class="form-control" id="eMedName" placeholder="Paracetamol 500mg (Fever)" required /></div>
+            <div class="col-md-3"><label class="form-label">Alarm Time</label><input type="time" class="form-control" id="eMedTime" required /></div>
+            <div class="col-md-4"><label class="form-label">Email Guardian if missed (min)</label><input type="number" min="1" max="120" class="form-control" id="eMedEscMin" value="2" required /></div>
+            <div class="col-md-4"><label class="form-label">Dosage</label><input class="form-control" id="eMedDosage" value="1 tablet" required /></div>
+            <div class="col-md-4">
+              <label class="form-label">Tablet Photo</label>
+              <select class="form-select" id="eMedImg">
+                <option value="/assets/img/tablet-metformin.png">White Oval Tablet</option>
+                <option value="/assets/img/tablet-amlodipine.png">Small Round Tablet</option>
+                <option value="/assets/img/tablet-capsule.svg">Capsule</option>
+              </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-ayu-primary w-100">Set Alarm</button></div>
+          </form>
+        </div>
+        <div class="col-lg-5 border-start">
+          <h2 class="h5 fw-bold mb-3">Link Guardian / Family Member</h2>
+          <form id="elderLinkGuardianForm" class="row g-2 small">
+            <div class="col-12"><label class="form-label">Guardian Email (e.g. Varu's email)</label><input type="email" class="form-control" id="eGuardianEmail" required placeholder="varu@example.com" /></div>
+            <div class="col-6"><label class="form-label">Relationship</label><input class="form-control" id="eGuardianRel" value="guardian" required /></div>
+            <div class="col-6 d-flex align-items-end"><button type="submit" class="btn btn-ayu-outline w-100">Link Guardian</button></div>
+          </form>
         </div>
       </div>
     </div>
@@ -164,9 +212,11 @@
   <script src="/assets/js/auth.js"></script>
   <script src="/assets/js/wallpaper.js"></script>
   <script src="/assets/js/pwa-install.js"></script>
+  <script src="/assets/js/alarm.js"></script>
   <script src="/assets/js/dashboard-shell.js"></script>
   <script>
     let activeElderlyId = null;
+    let currentUserObj = null;
 
     function showFeedback(msg, type = "success") {
       const box = document.getElementById("elderlyFeedback");
@@ -182,10 +232,46 @@
       window.speechSynthesis.speak(utter);
     }
 
+    function checkDueAlarms(logs) {
+      const nowMs = Date.now();
+      for (const log of logs) {
+        if (log.status === "scheduled" || log.status === "unconfirmed") {
+          const schedMs = new Date(log.scheduled_for_utc).getTime();
+          // Ring alarm once scheduled time arrives (within last 60 min)
+          if (nowMs >= schedMs && nowMs - schedMs <= 60 * 60 * 1000 && log.status === "scheduled") {
+            AyuAlarm.trigger({
+              key: `med-${log.id}`,
+              title: `Time for ${log.medicine_name}`,
+              body: `Take ${log.dosage} (${log.food_instruction.replace("_", " ")}). Scheduled: ${log.elderly_local_time.formatted_time}`,
+              imageUrl: log.medicine_image_url || "/assets/img/tablet-metformin.png",
+              urgent: false,
+              primaryLabel: "I HAVE TAKEN MY MEDICINE",
+              onPrimary: async () => {
+                await AyuAPI.request(`/medication-logs/${log.id}/confirm`, {
+                  method: "POST",
+                  body: JSON.stringify({ confirmation_method: "in_app_button" }),
+                });
+                showFeedback(`Confirmed: ${log.medicine_name} recorded and guardian notified.`);
+                await loadElderlySchedule();
+              },
+              secondaryLabel: "Stop Sound (Not Taken Yet)",
+              onSecondary: async () => {
+                await AyuAPI.request(`/medication-logs/${log.id}/dismiss-alarm`, { method: "POST" });
+                showFeedback("Sound stopped. Dose stays unconfirmed—Guardian will be alerted if still not taken.", "warning");
+                await loadElderlySchedule();
+              },
+            });
+            break;
+          }
+        }
+      }
+    }
+
     async function loadElderlySchedule() {
       if (!activeElderlyId) return;
       const list = document.getElementById("elderlyMedList");
       const logs = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/medication-logs?days=1`);
+      checkDueAlarms(logs);
       list.innerHTML = "";
       if (!logs.length) {
         const empty = document.createElement("div");
@@ -236,7 +322,8 @@
                 method: "POST",
                 body: JSON.stringify({ confirmation_method: "in_app_button" }),
               });
-              showFeedback(`Confirmed: ${log.medicine_name} recorded and family notified.`);
+              AyuAlarm.stop(true);
+              showFeedback(`Confirmed: ${log.medicine_name} recorded and guardian notified.`);
               await loadElderlySchedule();
             } catch (err) {
               showFeedback(err.message, "danger");
@@ -249,6 +336,7 @@
           dismissBtn.addEventListener("click", async () => {
             try {
               await AyuAPI.request(`/medication-logs/${log.id}/dismiss-alarm`, { method: "POST" });
+              AyuAlarm.stop(true);
               showFeedback("Alarm dismissed. Dose remains unconfirmed until you confirm taking it.", "warning");
               await loadElderlySchedule();
             } catch (err) {
@@ -312,42 +400,168 @@
       }
     }
 
+    function connectElderlyWebSocket() {
+      const token = AyuAPI.getAccessToken();
+      if (!token) return;
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${window.location.host}/api/v1/ws/alerts?token=${encodeURIComponent(token)}`);
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.event === "medication_alarm") {
+          AyuAlarm.trigger({
+            key: `med-${msg.medication_log_id}`,
+            title: `Medicine Alarm: ${msg.medicine_name}`,
+            body: `Time for ${msg.dosage} (${msg.scheduled_time_local}).`,
+            imageUrl: msg.medicine_image_url || "/assets/img/tablet-metformin.png",
+            primaryLabel: "I HAVE TAKEN MY MEDICINE",
+            onPrimary: async () => {
+              await AyuAPI.request(`/medication-logs/${msg.medication_log_id}/confirm`, {
+                method: "POST",
+                body: JSON.stringify({ confirmation_method: "in_app_button" }),
+              });
+              await loadElderlySchedule();
+            },
+          });
+        }
+      };
+    }
+
+    async function initializeProfileView(profile) {
+      activeElderlyId = profile.id;
+      document.getElementById("setupProfileCard").classList.add("d-none");
+      document.getElementById("elderlyMedicalBadge").textContent =
+        `Blood Group: ${profile.blood_group || "N/A"} | Conditions: ${profile.medical_conditions || "None listed"}`;
+
+      await loadElderlySchedule();
+
+      const appts = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/appointments`);
+      const apptEl = document.getElementById("elderlyAppointmentsList");
+      apptEl.innerHTML = "";
+      if (!appts.length) {
+        apptEl.textContent = "No upcoming appointments.";
+      } else {
+        appts.slice(0, 4).forEach((a) => {
+          const div = document.createElement("div");
+          div.className = "border-bottom py-2";
+          div.textContent = `${a.elderly_local_time.formatted_datetime} — ${a.doctor_name} (${a.hospital_name}) [${a.status}]`;
+          apptEl.appendChild(div);
+        });
+      }
+
+      const contacts = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/emergency-contacts`);
+      if (contacts.length) {
+        const c = contacts[0];
+        document.getElementById("emergencyContactQuick").textContent =
+          `Primary Emergency Contact: ${c.full_name} (${c.phone_country_code} ${c.phone_number})`;
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       initRoleDashboard({
         allowedRoles: ["elderly"],
-        onReady: async () => {
+        onReady: async (user) => {
+          currentUserObj = user;
+          connectElderlyWebSocket();
+
+          // Default quick alarm time to 2 minutes from now
+          const nowPlus2 = new Date(Date.now() + 2 * 60000);
+          document.getElementById("eMedTime").value =
+            `${String(nowPlus2.getHours()).padStart(2, "0")}:${String(nowPlus2.getMinutes()).padStart(2, "0")}`;
+
           const profiles = await AyuAPI.request("/elderly-profiles");
           if (!profiles.length) {
-            showFeedback("No elderly profile is linked to this account yet. Ask family or admin to create one.", "warning");
-            return;
-          }
-          const profile = profiles[0];
-          activeElderlyId = profile.id;
-          document.getElementById("elderlyMedicalBadge").textContent =
-            `Blood Group: ${profile.blood_group || "N/A"} | Conditions: ${profile.medical_conditions || "None listed"}`;
-
-          await loadElderlySchedule();
-
-          const appts = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/appointments`);
-          const apptEl = document.getElementById("elderlyAppointmentsList");
-          apptEl.innerHTML = "";
-          if (!appts.length) {
-            apptEl.textContent = "No upcoming appointments.";
+            document.getElementById("setupProfileCard").classList.remove("d-none");
+            document.getElementById("selfName").value = user.full_name;
           } else {
-            appts.slice(0, 4).forEach((a) => {
-              const div = document.createElement("div");
-              div.className = "border-bottom py-2";
-              div.textContent = `${a.elderly_local_time.formatted_datetime} — ${a.doctor_name} (${a.hospital_name}) [${a.status}]`;
-              apptEl.appendChild(div);
-            });
+            await initializeProfileView(profiles[0]);
           }
 
-          const contacts = await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/emergency-contacts`);
-          if (contacts.length) {
-            const c = contacts[0];
-            document.getElementById("emergencyContactQuick").textContent =
-              `Primary Emergency Contact: ${c.full_name} (${c.phone_country_code} ${c.phone_number})`;
-          }
+          // Poll every 5 seconds so alarms ring right on time
+          setInterval(() => {
+            if (activeElderlyId) loadElderlySchedule().catch(() => null);
+          }, 5000);
+
+          document.getElementById("selfSetupForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              const created = await AyuAPI.request("/elderly-profiles", {
+                method: "POST",
+                body: JSON.stringify({
+                  full_name: document.getElementById("selfName").value.trim(),
+                  age: Number(document.getElementById("selfAge").value) || null,
+                  timezone: user.timezone,
+                  preferred_language: user.preferred_language,
+                  medical_conditions: document.getElementById("selfCond").value.trim() || null,
+                }),
+              });
+              const gEmail = document.getElementById("selfGuardianEmail").value.trim();
+              if (gEmail) {
+                await AyuAPI.request(`/elderly-profiles/${created.id}/family-permissions`, {
+                  method: "POST",
+                  body: JSON.stringify({ user_email: gEmail, relationship_type: "guardian", is_guardian: true, is_primary_contact: true }),
+                });
+              }
+              showFeedback("Profile created and ready!");
+              await initializeProfileView(created);
+            } catch (err) {
+              showFeedback(err.message, "danger");
+            }
+          });
+
+          document.getElementById("elderLinkGuardianForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!activeElderlyId) return showFeedback("Create your profile first.", "warning");
+            try {
+              await AyuAPI.request(`/elderly-profiles/${activeElderlyId}/family-permissions`, {
+                method: "POST",
+                body: JSON.stringify({
+                  user_email: document.getElementById("eGuardianEmail").value.trim(),
+                  relationship_type: document.getElementById("eGuardianRel").value.trim(),
+                  is_guardian: true,
+                  is_primary_contact: true,
+                }),
+              });
+              showFeedback("Guardian linked! They will receive missed-dose alarms and emails.");
+              e.target.reset();
+            } catch (err) {
+              showFeedback(err.message, "danger");
+            }
+          });
+
+          document.getElementById("elderAddMedForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!activeElderlyId) return showFeedback("Create your profile first.", "warning");
+            const escMin = Math.max(1, Number(document.getElementById("eMedEscMin").value) || 2);
+            try {
+              await AyuAPI.request("/medicines", {
+                method: "POST",
+                body: JSON.stringify({
+                  elderly_id: activeElderlyId,
+                  name: document.getElementById("eMedName").value.trim(),
+                  dosage: document.getElementById("eMedDosage").value.trim(),
+                  quantity_per_strip: 10,
+                  daily_frequency: 1,
+                  food_instruction: "after_food",
+                  start_date: new Date().toISOString().slice(0, 10),
+                  medicine_image_url: document.getElementById("eMedImg").value,
+                  schedules: [{
+                    scheduled_time_local: document.getElementById("eMedTime").value + ":00",
+                    first_reminder_offset_min: 0,
+                    second_reminder_offset_min: 1,
+                    caregiver_escalate_min: Math.max(1, escMin - 1),
+                    family_escalate_min: escMin,
+                  }],
+                  initial_quantity: 10,
+                  refill_threshold: 3,
+                }),
+              });
+              AyuAlarm.unlockAudio();
+              showFeedback(`Alarm set for ${document.getElementById("eMedTime").value}. Guardian email alert triggers after ${escMin} min if unconfirmed.`);
+              await loadElderlySchedule();
+            } catch (err) {
+              showFeedback(err.message, "danger");
+            }
+          });
 
           document.getElementById("sosButton").addEventListener("click", () => triggerSOS("in_app_sos"));
           document.getElementById("refreshMedsBtn").addEventListener("click", loadElderlySchedule);

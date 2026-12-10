@@ -18,7 +18,8 @@
         <img src="/assets/img/ayuorbit-logo.svg" alt="AyuOrbit" width="36" height="36" />
         <span class="brand-title fs-5" data-i18n="brand_name">AyuOrbit</span>
       </a>
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-outline-warning btn-sm fw-semibold" data-alarm-enable-btn onclick="AyuAlarm.unlockAudio()">Enable Alarm Sound</button>
         <select class="form-select form-select-sm wallpaper-select" aria-label="Wallpaper" data-wallpaper-switcher>
           <option value="serenity">Serenity</option>
           <option value="sunrise">Sunrise</option>
@@ -116,6 +117,8 @@
                     <option value="anytime">Anytime</option>
                   </select>
                 </div>
+                <div class="col-6"><label class="form-label">2nd Reminder (min)</label><input type="number" min="1" max="120" class="form-control form-control-sm" id="medSecondMin" value="1" /></div>
+                <div class="col-6"><label class="form-label">Guardian Email Alarm (min)</label><input type="number" min="1" max="240" class="form-control form-control-sm" id="medFamilyEscMin" value="2" /></div>
                 <div class="col-4"><label class="form-label">Initial Stock</label><input type="number" class="form-control form-control-sm" id="medInitQty" value="15" /></div>
                 <div class="col-4"><label class="form-label">Refill Alert At</label><input type="number" class="form-control form-control-sm" id="medRefillAt" value="5" /></div>
                 <div class="col-4"><label class="form-label">Expiry Date</label><input type="date" class="form-control form-control-sm" id="medExpiry" /></div>
@@ -241,7 +244,8 @@
         <form id="addProfileForm">
           <div class="modal-header"><h5 class="modal-title">Add Elderly Profile</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
           <div class="modal-body row g-2 small">
-            <div class="col-12"><label class="form-label">Full Name</label><input class="form-control" id="epName" required /></div>
+            <div class="col-12"><label class="form-label">Full Name (e.g. Pushpa)</label><input class="form-control" id="epName" required /></div>
+            <div class="col-12"><label class="form-label">Elderly Login Email (links their Elderly Portal)</label><input type="email" class="form-control" id="epUserEmail" placeholder="pushpa@example.com" /></div>
             <div class="col-4"><label class="form-label">Age</label><input type="number" class="form-control" id="epAge" value="72" /></div>
             <div class="col-4"><label class="form-label">Blood Group</label><input class="form-control" id="epBlood" value="O+" /></div>
             <div class="col-4"><label class="form-label">Relationship</label><input class="form-control" id="epRel" value="mother" /></div>
@@ -269,6 +273,7 @@
   <script src="/assets/js/auth.js"></script>
   <script src="/assets/js/wallpaper.js"></script>
   <script src="/assets/js/pwa-install.js"></script>
+  <script src="/assets/js/alarm.js"></script>
   <script src="/assets/js/dashboard-shell.js"></script>
   <script>
     let profiles = [];
@@ -331,6 +336,17 @@
           badge.textContent = l.status;
           row.append(leftWrap, badge);
           logsEl.appendChild(row);
+
+          if (l.status === "missed") {
+            AyuAlarm.trigger({
+              key: `guardian-missed-${l.id}`,
+              title: `MISSED DOSE ALARM: ${currentProfile.full_name}`,
+              body: `${currentProfile.full_name} did not confirm ${l.medicine_name} (${l.dosage}) scheduled at ${l.elderly_local_time.formatted_time}. An email alert has been dispatched.`,
+              imageUrl: l.medicine_image_url || "/assets/img/tablet-metformin.png",
+              urgent: true,
+              primaryLabel: "Acknowledge Guardian Alarm",
+            });
+          }
         });
       }
 
@@ -481,6 +497,29 @@
           const banner = document.getElementById("sosBanner");
           banner.classList.remove("d-none");
           banner.textContent = `LIVE SOS ALERT: ${msg.elderly_name} — ${msg.message}`;
+          AyuAlarm.trigger({
+            key: `sos-${msg.alert_id}`,
+            title: `EMERGENCY SOS: ${msg.elderly_name}`,
+            body: msg.message,
+            urgent: true,
+            primaryLabel: "Acknowledge SOS Alert",
+            onPrimary: async () => {
+              await AyuAPI.request(`/emergency-alerts/${msg.alert_id}/acknowledge`, { method: "POST" });
+              await loadSelectedProfileData();
+            },
+          });
+        } else if (msg.event === "medication_missed_alarm") {
+          const banner = document.getElementById("sosBanner");
+          banner.classList.remove("d-none");
+          banner.textContent = `GUARDIAN MISSED-DOSE ALARM: ${msg.message}`;
+          AyuAlarm.trigger({
+            key: `guardian-missed-${msg.medication_log_id}`,
+            title: `MISSED MEDICINE: ${msg.elderly_name}`,
+            body: `${msg.message} Email notification issued.`,
+            urgent: true,
+            primaryLabel: "Acknowledge Alarm",
+          });
+          loadSelectedProfileData().catch(() => null);
         }
       };
     }
@@ -510,6 +549,11 @@
 
           await refreshProfiles();
 
+          // Live 6-second polling for real-time Guardian alarms and confirmations
+          setInterval(() => {
+            if (currentProfile) loadSelectedProfileData().catch(() => null);
+          }, 6000);
+
           document.getElementById("profileSelect").addEventListener("change", async (e) => {
             currentProfile = profiles.find((p) => String(p.id) === e.target.value);
             await loadSelectedProfileData();
@@ -534,6 +578,8 @@
                 const upRes = await AyuAPI.request("/medicines/upload-image", { method: "POST", body: imgFd });
                 imageUrl = upRes.image_url;
               }
+              const secondMin = Math.max(1, Number(document.getElementById("medSecondMin").value) || 1);
+              const famEscMin = Math.max(1, Number(document.getElementById("medFamilyEscMin").value) || 2);
               await AyuAPI.request("/medicines", {
                 method: "POST",
                 body: JSON.stringify({
@@ -545,7 +591,13 @@
                   food_instruction: document.getElementById("medFood").value,
                   start_date: new Date().toISOString().slice(0, 10),
                   medicine_image_url: imageUrl,
-                  schedules: [{ scheduled_time_local: document.getElementById("medTime").value + ":00" }],
+                  schedules: [{
+                    scheduled_time_local: document.getElementById("medTime").value + ":00",
+                    first_reminder_offset_min: 0,
+                    second_reminder_offset_min: secondMin,
+                    caregiver_escalate_min: Math.max(1, famEscMin - 1),
+                    family_escalate_min: famEscMin,
+                  }],
                   initial_quantity: Number(document.getElementById("medInitQty").value),
                   refill_threshold: Number(document.getElementById("medRefillAt").value),
                   expiry_date: document.getElementById("medExpiry").value || null,
@@ -635,10 +687,12 @@
           document.getElementById("addProfileForm").addEventListener("submit", async (e) => {
             e.preventDefault();
             try {
+              const epEmail = document.getElementById("epUserEmail").value.trim();
               await AyuAPI.request("/elderly-profiles", {
                 method: "POST",
                 body: JSON.stringify({
                   full_name: document.getElementById("epName").value,
+                  elderly_user_email: epEmail || null,
                   age: Number(document.getElementById("epAge").value),
                   blood_group: document.getElementById("epBlood").value,
                   relationship_to_creator: document.getElementById("epRel").value,
@@ -649,6 +703,11 @@
               });
               bootstrap.Modal.getInstance(document.getElementById("addProfileModal")).hide();
               await refreshProfiles();
+
+          // Live 6-second polling for real-time Guardian alarms and confirmations
+          setInterval(() => {
+            if (currentProfile) loadSelectedProfileData().catch(() => null);
+          }, 6000);
             } catch (err) {
               notifyUser(err.message, "danger");
             }

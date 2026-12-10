@@ -97,6 +97,18 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=128)
 
 
+class SendLoginCodeResponse(BaseModel):
+    message: str
+    email_masked: str
+    email_status: str
+    dev_code_preview: Optional[str] = None
+
+
+class VerifyLoginCodeRequest(BaseModel):
+    identifier: str = Field(..., min_length=3, max_length=255)
+    code: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(..., min_length=10)
 

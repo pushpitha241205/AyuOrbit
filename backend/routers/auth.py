@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from backend.database import get_db
 from backend.models.user import Role, User
+from backend.config import get_settings
 from backend.schemas.auth import (
     ForgotPasswordRequest,
     ForgotPasswordResponse,
@@ -12,13 +13,16 @@ from backend.schemas.auth import (
     RegisterRequest,
     ResetPasswordRequest,
     RoleOut,
+    SendLoginCodeResponse,
     TokenResponse,
     UpdatePreferencesRequest,
     UserOut,
+    VerifyLoginCodeRequest,
 )
 from backend.services.audit_service import log_audit_event
 from backend.services.auth_service import (
     authenticate_user,
+    create_login_verification_code,
     create_password_reset,
     decode_jwt,
     ensure_default_roles,
@@ -27,6 +31,7 @@ from backend.services.auth_service import (
     register_user,
     reset_password_with_token,
     serialize_user,
+    verify_login_verification_code,
 )
 from backend.services.notification_service import create_notification
 from backend.services.timezone_service import format_utc_for_timezone
@@ -81,6 +86,57 @@ def login(
     db.commit()
     email_status = (notif.metadata_json or {}).get("provider_status", "skipped_unconfigured")
     return issue_token_pair(user, login_email_status=email_status)
+
+
+@router.post("/send-login-code", response_model=SendLoginCodeResponse)
+def send_login_verification_code(
+    payload: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Step 1 of 2-step email verification login: verify password and email a 6-digit OTP code."""
+    user = authenticate_user(db, payload.identifier, payload.password, request=request)
+    raw_code, masked = create_login_verification_code(db, user, request=request)
+    local_time = format_utc_for_timezone(utcnow(), user.timezone, user.date_format)["formatted_datetime"]
+    notif = create_notification(
+        db,
+        user_id=user.id,
+        channel="email",
+        category="login_verification_code",
+        title=f"Your AyuOrbit Verification Code: {raw_code}",
+        body=(
+            f"Hello {user.full_name},\n\n"
+            f"Your AyuOrbit 6-digit login verification code is: {raw_code}\n"
+            f"This code expires in 10 minutes (requested at {local_time}).\n\n"
+            f"If you did not try to sign in, ignore this email.\n— AyuOrbit Security"
+        ),
+    )
+    db.commit()
+    email_status = (notif.metadata_json or {}).get("provider_status", "skipped_unconfigured")
+    settings = get_settings()
+    preview = raw_code if (settings.APP_ENV == "development" and not settings.SMTP_HOST) else None
+    msg = (
+        f"6-digit verification code sent to {masked}."
+        if email_status == "sent"
+        else f"Verification code generated for {masked} (SMTP status: {email_status})."
+    )
+    return SendLoginCodeResponse(
+        message=msg,
+        email_masked=masked,
+        email_status=email_status,
+        dev_code_preview=preview,
+    )
+
+
+@router.post("/verify-login-code", response_model=TokenResponse)
+def verify_login_code(
+    payload: VerifyLoginCodeRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Step 2 of 2-step email verification login: verify 6-digit OTP and issue JWT tokens."""
+    user = verify_login_verification_code(db, payload.identifier, payload.code, request=request)
+    return issue_token_pair(user, login_email_status="verified_otp")
 
 
 @router.post("/test-email")

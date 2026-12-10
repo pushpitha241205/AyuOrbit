@@ -158,6 +158,16 @@ def create_elderly_profile(
     elderly_user_id = payload.user_id
     if role == "elderly":
         elderly_user_id = current_user.id
+    elif elderly_user_id is None and payload.elderly_user_email:
+        matched_elder = db.scalar(
+            select(User).where(User.email == payload.elderly_user_email.strip().lower())
+        )
+        if not matched_elder:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No registered user found with email {payload.elderly_user_email}.",
+            )
+        elderly_user_id = matched_elder.id
 
     if role == "home_admin" and payload.facility_id:
         fac = db.scalar(select(Facility).where(Facility.id == payload.facility_id))

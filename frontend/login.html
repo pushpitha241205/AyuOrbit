@@ -48,7 +48,7 @@
           <form id="loginForm" novalidate>
             <div class="mb-3">
               <label for="identifier" class="form-label fw-semibold" data-i18n="identifier_label">Email or Phone Number</label>
-              <input type="text" class="form-control form-control-lg" id="identifier" required autocomplete="username" placeholder="ananya@ayuorbit.demo" />
+              <input type="text" class="form-control form-control-lg" id="identifier" required autocomplete="username" placeholder="pushpa@example.com" />
             </div>
             <div class="mb-3">
               <div class="d-flex justify-content-between">
@@ -57,7 +57,24 @@
               </div>
               <input type="password" class="form-control form-control-lg" id="password" required autocomplete="current-password" />
             </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="useEmailOtp" checked />
+              <label class="form-check-label small" for="useEmailOtp">
+                Verify sign-in with 6-digit Email Verification Code
+              </label>
+            </div>
             <button type="submit" class="btn btn-ayu-primary btn-lg w-100" id="loginBtn" data-i18n="login_button">Sign In</button>
+          </form>
+
+          <!-- Step 2: 6-digit Email Verification Code -->
+          <form id="otpForm" class="d-none" novalidate>
+            <div class="mb-3">
+              <label for="otpCode" class="form-label fw-semibold">6-Digit Email Verification Code</label>
+              <input type="text" inputmode="numeric" maxlength="6" class="form-control form-control-lg text-center fw-bold letter-spacing" id="otpCode" required placeholder="123456" />
+            </div>
+            <button type="submit" class="btn btn-ayu-primary btn-lg w-100 mb-2" id="verifyOtpBtn">Verify Code & Enter Dashboard</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm w-100 mb-2" id="fallbackDirectBtn">SMTP Not Configured? Continue Direct Sign-In</button>
+            <button type="button" class="btn btn-link btn-sm w-100" id="backToLoginFormBtn">Back</button>
           </form>
 
           <div class="text-center mt-4 small">
@@ -82,34 +99,98 @@
       await AyuI18n.load(AyuI18n.currentLang);
       AyuI18n.bindSwitchers();
 
-      const form = document.getElementById("loginForm");
+      const loginForm = document.getElementById("loginForm");
+      const otpForm = document.getElementById("otpForm");
       const alertBox = document.getElementById("loginAlert");
       const btn = document.getElementById("loginBtn");
 
-      form.addEventListener("submit", async (e) => {
+      async function doDirectLogin() {
+        const res = await AyuAPI.request("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            identifier: document.getElementById("identifier").value.trim(),
+            password: document.getElementById("password").value,
+          }),
+        });
+        AyuAPI.setSession(res);
+        if (res.login_email_status) {
+          sessionStorage.setItem("ayu_login_email_status", res.login_email_status);
+        }
+        window.location.href = AyuAuth.getDashboardUrl(res.user.role_name);
+      }
+
+      loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         alertBox.className = "alert d-none";
         btn.disabled = true;
 
         try {
-          const res = await AyuAPI.request("/auth/login", {
+          const useOtp = document.getElementById("useEmailOtp").checked;
+          if (!useOtp) {
+            await doDirectLogin();
+            return;
+          }
+          const res = await AyuAPI.request("/auth/send-login-code", {
             method: "POST",
             body: JSON.stringify({
               identifier: document.getElementById("identifier").value.trim(),
               password: document.getElementById("password").value,
             }),
           });
-          AyuAPI.setSession(res);
-          if (res.login_email_status) {
-            sessionStorage.setItem("ayu_login_email_status", res.login_email_status);
+          loginForm.classList.add("d-none");
+          otpForm.classList.remove("d-none");
+          if (res.dev_code_preview) {
+            document.getElementById("otpCode").value = res.dev_code_preview;
           }
-          window.location.href = AyuAuth.getDashboardUrl(res.user.role_name);
+          alertBox.textContent = res.email_status === "sent"
+            ? `6-digit verification code sent to ${res.email_masked}. Check your inbox.`
+            : `${res.message} (Set SMTP_* in Render/env for real inbox delivery, or click Direct Sign-In below.)`;
+          alertBox.className = res.email_status === "sent" ? "alert alert-success" : "alert alert-info";
         } catch (err) {
           alertBox.textContent = err.message;
           alertBox.className = "alert alert-danger";
         } finally {
           btn.disabled = false;
         }
+      });
+
+      otpForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        alertBox.className = "alert d-none";
+        const vBtn = document.getElementById("verifyOtpBtn");
+        vBtn.disabled = true;
+        try {
+          const res = await AyuAPI.request("/auth/verify-login-code", {
+            method: "POST",
+            body: JSON.stringify({
+              identifier: document.getElementById("identifier").value.trim(),
+              code: document.getElementById("otpCode").value.trim(),
+            }),
+          });
+          AyuAPI.setSession(res);
+          sessionStorage.setItem("ayu_login_email_status", "verified_otp");
+          window.location.href = AyuAuth.getDashboardUrl(res.user.role_name);
+        } catch (err) {
+          alertBox.textContent = err.message;
+          alertBox.className = "alert alert-danger";
+        } finally {
+          vBtn.disabled = false;
+        }
+      });
+
+      document.getElementById("fallbackDirectBtn").addEventListener("click", async () => {
+        try {
+          await doDirectLogin();
+        } catch (err) {
+          alertBox.textContent = err.message;
+          alertBox.className = "alert alert-danger";
+        }
+      });
+
+      document.getElementById("backToLoginFormBtn").addEventListener("click", () => {
+        otpForm.classList.add("d-none");
+        loginForm.classList.remove("d-none");
+        alertBox.className = "alert d-none";
       });
     });
   </script>

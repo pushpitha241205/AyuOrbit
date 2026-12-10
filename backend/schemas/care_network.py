@@ -84,6 +84,7 @@ class DoctorOut(BaseModel):
 
 class ElderlyProfileCreate(BaseModel):
     user_id: Optional[int] = None
+    elderly_user_email: Optional[EmailStr] = None
     facility_id: Optional[int] = None
     room_id: Optional[int] = None
     primary_doctor_id: Optional[int] = None

@@ -105,7 +105,7 @@ def add_medicine(
     payload: MedicineCreate,
     request: Request,
     current_user: User = Depends(
-        require_roles("super_admin", "home_admin", "family", "guardian", "caregiver", "doctor")
+        require_roles("super_admin", "home_admin", "elderly", "family", "guardian", "caregiver", "doctor")
     ),
     db: Session = Depends(get_db),
 ):

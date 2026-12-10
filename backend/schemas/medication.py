@@ -9,10 +9,10 @@ class ScheduleInput(BaseModel):
     scheduled_time_local: time
     dosage_units: Decimal = Field(default=Decimal("1.00"), gt=0)
     first_reminder_offset_min: int = Field(default=0, ge=0, le=120)
-    second_reminder_offset_min: int = Field(default=15, ge=1, le=180)
-    caregiver_escalate_min: int = Field(default=30, ge=5, le=240)
-    family_escalate_min: int = Field(default=45, ge=10, le=360)
-    voice_call_escalate_min: Optional[int] = Field(default=None, ge=15, le=480)
+    second_reminder_offset_min: int = Field(default=1, ge=1, le=180)
+    caregiver_escalate_min: int = Field(default=2, ge=1, le=240)
+    family_escalate_min: int = Field(default=3, ge=1, le=360)
+    voice_call_escalate_min: Optional[int] = Field(default=None, ge=2, le=480)
 
 
 class MedicineCreate(BaseModel):

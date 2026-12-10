@@ -31,6 +31,7 @@ from backend.services.notification_service import (
     create_notification,
     get_assigned_caregiver_ids,
     get_family_sos_or_med_recipient_ids,
+    schedule_ws_broadcast,
 )
 from backend.services.timezone_service import ensure_utc, format_utc_for_timezone
 
@@ -335,8 +336,17 @@ def dismiss_alarm(db: Session, log: MedicationLog) -> MedicationLog:
 
 
 def evaluate_escalations(db: Session, elderly_id: Optional[int] = None, now_override: Optional[datetime] = None) -> dict:
-    """Evaluate open doses against configurable schedule escalation offsets."""
+    """Evaluate open doses against configurable schedule escalation offsets and push live alarms + emails."""
     now = ensure_utc(now_override or utcnow())
+
+    # Ensure today's scheduled logs exist before evaluating escalations
+    prof_stmt = select(ElderlyProfile).where(ElderlyProfile.is_active.is_(True))
+    if elderly_id is not None:
+        prof_stmt = prof_stmt.where(ElderlyProfile.id == elderly_id)
+    for prof in db.scalars(prof_stmt).all():
+        local_today = now.astimezone(ZoneInfo(prof.timezone)).date()
+        generate_logs_for_date(db, prof, local_today)
+
     stmt = (
         select(MedicationLog, MedicineSchedule, Medicine, ElderlyProfile)
         .join(MedicineSchedule, MedicineSchedule.id == MedicationLog.schedule_id)
@@ -350,12 +360,15 @@ def evaluate_escalations(db: Session, elderly_id: Optional[int] = None, now_over
     rows = db.execute(stmt).all()
     escalated_count = 0
     missed_count = 0
+    pending_ws: list[tuple[list[int], dict]] = []
 
     for log, sched, med, profile in rows:
         sched_utc = ensure_utc(log.scheduled_for_utc)
         elapsed_min = (now - sched_utc).total_seconds() / 60.0
         if elapsed_min < 0:
             continue
+
+        sched_local_str = format_utc_for_timezone(sched_utc, profile.timezone)["formatted_time"]
 
         # Level 5: optional automated voice call
         if (
@@ -376,35 +389,58 @@ def evaluate_escalations(db: Session, elderly_id: Optional[int] = None, now_over
                 )
             escalated_count += 1
 
-        # Level 4: family escalation + mark missed
+        # Level 4: guardian/family escalation (in-app + real SMTP email + WebSocket alarm) + mark missed
         elif elapsed_min >= sched.family_escalate_min and log.escalation_level < 4:
             log.escalation_level = 4
             log.status = "missed"
             missed_count += 1
             escalated_count += 1
-            for uid in get_family_sos_or_med_recipient_ids(db, profile.id, sos_only=False):
+            fam_ids = get_family_sos_or_med_recipient_ids(db, profile.id, sos_only=False)
+            for uid in fam_ids:
                 create_notification(
                     db,
                     user_id=uid,
                     elderly_id=profile.id,
+                    channel="email",
                     category="medication_missed",
-                    title=f"Missed Dose Alert: {med.name}",
-                    body=f"{profile.full_name} has not confirmed {med.name} ({med.dosage}) after {sched.family_escalate_min} minutes.",
-                    metadata={"medication_log_id": log.id},
+                    title=f"ALARM: Missed Medicine for {profile.full_name} ({med.name})",
+                    body=(
+                        f"URGENT CARE ALERT\n\n"
+                        f"{profile.full_name} did NOT confirm taking {med.name} ({med.dosage}) "
+                        f"scheduled at {sched_local_str} ({profile.timezone}).\n"
+                        f"Escalated after {sched.family_escalate_min} minutes without confirmation.\n\n"
+                        f"Please check on {profile.full_name} or call immediately.\n— AyuOrbit"
+                    ),
+                    metadata={"medication_log_id": log.id, "scheduled_time": sched_local_str},
                 )
+            pending_ws.append((
+                fam_ids,
+                {
+                    "event": "medication_missed_alarm",
+                    "medication_log_id": log.id,
+                    "elderly_id": profile.id,
+                    "elderly_name": profile.full_name,
+                    "medicine_name": med.name,
+                    "dosage": med.dosage,
+                    "scheduled_time_local": sched_local_str,
+                    "message": f"{profile.full_name} missed {med.name} ({med.dosage}) scheduled at {sched_local_str}!",
+                },
+            ))
 
         # Level 3: caregiver escalation + CaregiverTask
         elif elapsed_min >= sched.caregiver_escalate_min and log.escalation_level < 3:
             log.escalation_level = 3
             escalated_count += 1
-            for cg_id in get_assigned_caregiver_ids(db, profile.id):
+            cg_ids = get_assigned_caregiver_ids(db, profile.id)
+            for cg_id in cg_ids:
                 create_notification(
                     db,
                     user_id=cg_id,
                     elderly_id=profile.id,
+                    channel="email",
                     category="medication_caregiver_escalation",
                     title=f"Caregiver Follow-Up Needed: {med.name}",
-                    body=f"Please verify {profile.full_name}'s {med.name} ({med.dosage}) dose.",
+                    body=f"Please verify {profile.full_name}'s {med.name} ({med.dosage}) dose scheduled at {sched_local_str}.",
                     metadata={"medication_log_id": log.id},
                 )
                 existing_task = db.scalar(
@@ -423,8 +459,21 @@ def evaluate_escalations(db: Session, elderly_id: Optional[int] = None, now_over
                             due_at_utc=now + timedelta(minutes=15),
                         )
                     )
+            pending_ws.append((
+                cg_ids,
+                {
+                    "event": "medication_missed_alarm",
+                    "medication_log_id": log.id,
+                    "elderly_id": profile.id,
+                    "elderly_name": profile.full_name,
+                    "medicine_name": med.name,
+                    "dosage": med.dosage,
+                    "scheduled_time_local": sched_local_str,
+                    "message": f"Caregiver follow-up needed for {profile.full_name}: {med.name} ({sched_local_str}).",
+                },
+            ))
 
-        # Level 2: second reminder to elderly
+        # Level 2: second reminder alarm to elderly
         elif elapsed_min >= sched.second_reminder_offset_min and log.escalation_level < 2:
             log.escalation_level = 2
             escalated_count += 1
@@ -437,8 +486,21 @@ def evaluate_escalations(db: Session, elderly_id: Optional[int] = None, now_over
                     title=f"Second Reminder: {med.name}",
                     body=f"Please take {med.name} ({med.dosage}) and press 'I HAVE TAKEN MY MEDICINE'.",
                 )
+                pending_ws.append((
+                    [profile.user_id],
+                    {
+                        "event": "medication_alarm",
+                        "medication_log_id": log.id,
+                        "medicine_name": med.name,
+                        "dosage": med.dosage,
+                        "food_instruction": med.food_instruction,
+                        "medicine_image_url": med.medicine_image_url,
+                        "scheduled_time_local": sched_local_str,
+                        "level": 2,
+                    },
+                ))
 
-        # Level 1: first reminder
+        # Level 1: first reminder alarm to elderly
         elif elapsed_min >= sched.first_reminder_offset_min and log.escalation_level < 1:
             log.escalation_level = 1
             escalated_count += 1
@@ -451,8 +513,23 @@ def evaluate_escalations(db: Session, elderly_id: Optional[int] = None, now_over
                     title=f"Medicine Reminder: {med.name}",
                     body=f"Time for {med.name} ({med.dosage}) ({med.food_instruction.replace('_', ' ')}).",
                 )
+                pending_ws.append((
+                    [profile.user_id],
+                    {
+                        "event": "medication_alarm",
+                        "medication_log_id": log.id,
+                        "medicine_name": med.name,
+                        "dosage": med.dosage,
+                        "food_instruction": med.food_instruction,
+                        "medicine_image_url": med.medicine_image_url,
+                        "scheduled_time_local": sched_local_str,
+                        "level": 1,
+                    },
+                ))
 
     db.commit()
+    for user_ids, ws_payload in pending_ws:
+        schedule_ws_broadcast(user_ids, ws_payload)
     return {"evaluated": len(rows), "escalated": escalated_count, "marked_missed": missed_count}
 
 

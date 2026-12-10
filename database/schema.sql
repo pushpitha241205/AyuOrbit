@@ -54,6 +54,19 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
   INDEX idx_prt_expires (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Email 6-digit OTP verification codes
+CREATE TABLE IF NOT EXISTS email_verification_codes (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  code_hash CHAR(64) NOT NULL,
+  expires_at DATETIME(6) NOT NULL,
+  used_at DATETIME(6) NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_evc_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_evc_user (user_id),
+  INDEX idx_evc_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 3. facilities
 CREATE TABLE IF NOT EXISTS facilities (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,

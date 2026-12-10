@@ -1,4 +1,3 @@
-import asyncio
 from datetime import timedelta
 from typing import Optional
 
@@ -13,19 +12,8 @@ from backend.services.notification_service import (
     create_notification,
     get_assigned_caregiver_ids,
     get_family_sos_or_med_recipient_ids,
-    ws_manager,
+    schedule_ws_broadcast,
 )
-
-
-def _schedule_ws_broadcast(user_ids: list[int], payload: dict) -> None:
-    if not user_ids:
-        return
-    try:
-        loop = asyncio.get_running_loop()
-        loop.create_task(ws_manager.broadcast_to_users(user_ids, payload))
-    except RuntimeError:
-        # Called from sync context without running event loop (e.g., MQTT thread or unit test)
-        pass
 
 
 def trigger_sos_event(
@@ -109,7 +97,7 @@ def trigger_sos_event(
     db.commit()
     db.refresh(alert)
 
-    _schedule_ws_broadcast(
+    schedule_ws_broadcast(
         caregiver_ids + family_ids,
         {
             "event": "emergency_sos",

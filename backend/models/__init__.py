@@ -26,12 +26,13 @@ from backend.models.monitoring import (
     Notification,
     SensorDevice,
 )
-from backend.models.user import PasswordResetToken, Role, User
+from backend.models.user import EmailVerificationCode, PasswordResetToken, Role, User
 
 __all__ = [
     "Role",
     "User",
     "PasswordResetToken",
+    "EmailVerificationCode",
     "AuditLog",
     "Facility",
     "Room",

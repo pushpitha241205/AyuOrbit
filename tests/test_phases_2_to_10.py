@@ -75,8 +75,8 @@ def full_client(tmp_path: Path, monkeypatch):
     get_settings.cache_clear()
 
 
-def _login(client: TestClient, email: str) -> tuple[dict, dict]:
-    res = client.post("/api/v1/auth/login", json={"identifier": email, "password": "TestPass123"})
+def _login(client: TestClient, email: str, password: str = "TestPass123") -> tuple[dict, dict]:
+    res = client.post("/api/v1/auth/login", json={"identifier": email, "password": password})
     assert res.status_code == 200
     data = res.json()
     return {"Authorization": f"Bearer {data['access_token']}"}, data["user"]
@@ -420,3 +420,95 @@ def test_end_to_end_phases_2_to_9(full_client: TestClient):
     test_email_res = full_client.post("/api/v1/auth/test-email", headers=h_elder)
     assert test_email_res.status_code == 200
     assert test_email_res.json()["email"] == "elder@test.org"
+
+    # Real-world scenario: Pushpa (elderly) + Varu (guardian) + 6-digit email OTP + fever alarm escalation
+    assert full_client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Pushpa",
+            "email": "pushpa@example.com",
+            "phone_country_code": "91",
+            "phone_number": "9848011111",
+            "password": "Password123",
+            "role_name": "elderly",
+        },
+    ).status_code == 201
+    assert full_client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Varu",
+            "email": "varu@example.com",
+            "phone_country_code": "91",
+            "phone_number": "9848022222",
+            "password": "Password123",
+            "role_name": "guardian",
+        },
+    ).status_code == 201
+
+    otp_req = full_client.post(
+        "/api/v1/auth/send-login-code",
+        json={"identifier": "pushpa@example.com", "password": "Password123"},
+    )
+    assert otp_req.status_code == 200
+    otp_code = otp_req.json()["dev_code_preview"]
+    assert otp_code and len(otp_code) == 6
+
+    otp_verify = full_client.post(
+        "/api/v1/auth/verify-login-code",
+        json={"identifier": "pushpa@example.com", "code": otp_code},
+    )
+    assert otp_verify.status_code == 200
+    h_pushpa = {"Authorization": f"Bearer {otp_verify.json()['access_token']}"}
+    h_varu, _ = _login(full_client, "varu@example.com", "Password123")
+
+    # Varu creates Pushpa's profile linked via elderly_user_email
+    p_prof = full_client.post(
+        "/api/v1/elderly-profiles",
+        headers=h_varu,
+        json={
+            "full_name": "Pushpa",
+            "elderly_user_email": "pushpa@example.com",
+            "age": 66,
+            "medical_conditions": "Fever",
+            "relationship_to_creator": "guardian",
+        },
+    )
+    assert p_prof.status_code == 201
+    pushpa_id = p_prof.json()["id"]
+
+    # Pushpa can immediately see her profile and set a fever tablet alarm with 2-min guardian escalation
+    assert len(full_client.get("/api/v1/elderly-profiles", headers=h_pushpa).json()) == 1
+    fever_med = full_client.post(
+        "/api/v1/medicines",
+        headers=h_pushpa,
+        json={
+            "elderly_id": pushpa_id,
+            "name": "Paracetamol 500mg (Fever)",
+            "dosage": "1 tablet",
+            "start_date": today_str,
+            "schedules": [
+                {
+                    "scheduled_time_local": "05:52:00",
+                    "first_reminder_offset_min": 0,
+                    "second_reminder_offset_min": 1,
+                    "caregiver_escalate_min": 1,
+                    "family_escalate_min": 2,
+                }
+            ],
+            "initial_quantity": 10,
+        },
+    )
+    assert fever_med.status_code == 201
+
+    # Simulate 2+ minutes passing without Pushpa confirming -> Guardian Varu receives email notification
+    p_logs = full_client.get(f"/api/v1/elderly-profiles/{pushpa_id}/medication-logs", headers=h_pushpa).json()
+    sched_dt = datetime.fromisoformat(p_logs[0]["scheduled_for_utc"].replace("Z", "+00:00"))
+    esc_res = full_client.post(
+        "/api/v1/medications/evaluate-escalations",
+        headers=h_varu,
+        params={"elderly_id": pushpa_id, "simulated_now_utc": (sched_dt + timedelta(minutes=3)).isoformat()},
+    )
+    assert esc_res.status_code == 200
+    assert esc_res.json()["marked_missed"] == 1
+    varu_notifs = full_client.get("/api/v1/notifications", headers=h_varu).json()
+    assert any(n["category"] == "medication_missed" and n["channel"] == "email" for n in varu_notifs)

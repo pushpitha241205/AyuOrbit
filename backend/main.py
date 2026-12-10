@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
@@ -20,15 +21,31 @@ from backend.routers import medications as medications_router
 from backend.routers import monitoring as monitoring_router
 from backend.routers import users as users_router
 from backend.services.auth_service import ensure_default_roles
+from backend.services.medication_service import evaluate_escalations
 
 settings = get_settings()
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
 
+async def _escalation_worker(stop_event: asyncio.Event) -> None:
+    """Periodically evaluate due medicine reminders and guardian/caregiver escalations."""
+    while not stop_event.is_set():
+        try:
+            db = SessionLocal()
+            try:
+                evaluate_escalations(db)
+            finally:
+                db.close()
+        except Exception:
+            pass
+        with suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(stop_event.wait(), timeout=15.0)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize upload folder, optionally create tables/seed demo data, and start MQTT bridge."""
+    """Initialize upload folder, optionally create tables/seed demo data, and start workers."""
     upload_path = BASE_DIR / settings.UPLOAD_DIR
     upload_path.mkdir(parents=True, exist_ok=True)
     try:
@@ -55,8 +72,17 @@ async def lifespan(_app: FastAPI):
             username=settings.MQTT_USERNAME,
             password=settings.MQTT_PASSWORD,
         )
-    yield
-    mqtt_bridge.stop()
+
+    stop_event = asyncio.Event()
+    worker_task = asyncio.create_task(_escalation_worker(stop_event))
+    try:
+        yield
+    finally:
+        stop_event.set()
+        worker_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await worker_task
+        mqtt_bridge.stop()
 
 
 app = FastAPI(

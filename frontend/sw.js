@@ -1,4 +1,4 @@
-const CACHE_NAME = "ayuorbit-shell-v4";
+const CACHE_NAME = "ayuorbit-shell-v5";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -21,7 +21,8 @@ const SHELL_ASSETS = [
   "/assets/js/timezone.js",
   "/assets/js/auth.js",
   "/assets/js/wallpaper.js",
-  "/assets/js/pwa-install.js"
+  "/assets/js/pwa-install.js",
+  "/assets/js/alarm.js"
 ];
 
 self.addEventListener("install", (event) => {
