@@ -303,24 +303,36 @@ def confirm_dose(
 
     log.confirmation_method = method
 
-    # Notify authorized family members when self_confirmed
+    # Notify authorized family members & guardians when self_confirmed (in-app + email + live WebSocket)
     if log.status == "self_confirmed" and med and profile:
         recipients = get_family_sos_or_med_recipient_ids(db, profile.id, sos_only=False)
         elderly_time = format_utc_for_timezone(log.confirmed_at_utc, profile.timezone)["formatted_time"]
-        for uid in recipients:
-            if uid == actor.id:
-                continue
+        notify_targets = [uid for uid in recipients if uid != actor.id]
+        for uid in notify_targets:
             create_notification(
                 db,
                 user_id=uid,
                 elderly_id=profile.id,
+                channel="email",
                 category="medication_confirmed",
-                title=f"Medicine Confirmed: {med.name}",
-                body=f"{profile.full_name} confirmed taking {med.name} ({med.dosage}) at {elderly_time} ({profile.timezone}).",
+                title=f"Tablet Taken: {profile.full_name} took {med.name}",
+                body=f"Good news! {profile.full_name} confirmed taking {med.name} ({med.dosage}) at {elderly_time} ({profile.timezone}).",
                 metadata={"medication_log_id": log.id, "confirmed_at_utc": log.confirmed_at_utc.isoformat()},
             )
-
-    db.commit()
+        db.commit()
+        schedule_ws_broadcast(
+            notify_targets,
+            {
+                "event": "medication_confirmed_live",
+                "medication_log_id": log.id,
+                "elderly_id": profile.id,
+                "elderly_name": profile.full_name,
+                "medicine_name": med.name,
+                "confirmed_time_local": elderly_time,
+            },
+        )
+    else:
+        db.commit()
     db.refresh(log)
     return log
 

@@ -241,11 +241,12 @@
           if (nowMs >= schedMs && nowMs - schedMs <= 60 * 60 * 1000 && log.status === "scheduled") {
             AyuAlarm.trigger({
               key: `med-${log.id}`,
-              title: `Time for ${log.medicine_name}`,
-              body: `Take ${log.dosage} (${log.food_instruction.replace("_", " ")}). Scheduled: ${log.elderly_local_time.formatted_time}`,
+              title: `${AyuI18n.t("voice_reminder_prefix", "Time for")} ${log.medicine_name}`,
+              body: `${log.dosage} (${log.food_instruction.replace("_", " ")}). Scheduled: ${log.elderly_local_time.formatted_time}`,
               imageUrl: log.medicine_image_url || "/assets/img/tablet-metformin.png",
               urgent: false,
-              primaryLabel: "I HAVE TAKEN MY MEDICINE",
+              speakLang: AyuI18n.currentLang || "en",
+              primaryLabel: AyuI18n.t("btn_taken_medicine", "I HAVE TAKEN MY MEDICINE"),
               onPrimary: async () => {
                 await AyuAPI.request(`/medication-logs/${log.id}/confirm`, {
                   method: "POST",
@@ -310,12 +311,12 @@
         if (log.status === "self_confirmed") {
           const done = document.createElement("div");
           done.className = "badge text-bg-success fs-6 py-2 px-3";
-          done.textContent = "Confirmed Taken";
+          done.textContent = AyuI18n.t("taken_confirmed", "Confirmed Taken");
           card.appendChild(done);
         } else {
           const confirmBtn = document.createElement("button");
           confirmBtn.className = "btn btn-success btn-lg-elderly w-100 mb-2";
-          confirmBtn.textContent = "I HAVE TAKEN MY MEDICINE";
+          confirmBtn.textContent = AyuI18n.t("btn_taken_medicine", "I HAVE TAKEN MY MEDICINE");
           confirmBtn.addEventListener("click", async () => {
             try {
               await AyuAPI.request(`/medication-logs/${log.id}/confirm`, {

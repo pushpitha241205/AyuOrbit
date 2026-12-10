@@ -50,13 +50,24 @@ const AyuAlarm = {
     }
   },
 
-  trigger({ key, title, body, imageUrl = null, urgent = false, primaryLabel = "OK", onPrimary = null, secondaryLabel = null, onSecondary = null }) {
+  trigger({ key, title, body, imageUrl = null, urgent = false, speakLang = null, primaryLabel = "OK", onPrimary = null, secondaryLabel = null, onSecondary = null }) {
     if (this.dismissedKeys.has(key) || this.activeKey === key) return;
     this.stop(false);
     this.activeKey = key;
 
     this.playChime(urgent);
     this.intervalId = setInterval(() => this.playChime(urgent), 2800);
+
+    if (speakLang && "speechSynthesis" in window) {
+      try {
+        const utter = new SpeechSynthesisUtterance(`${title}. ${body}`);
+        utter.lang = speakLang === "te" ? "te-IN" : speakLang === "hi" ? "hi-IN" : "en-US";
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // Ignore speech synthesis errors
+      }
+    }
 
     if ("Notification" in window && Notification.permission === "granted") {
       try {

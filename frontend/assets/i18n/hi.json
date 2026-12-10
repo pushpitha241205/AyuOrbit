@@ -53,5 +53,8 @@
   "back_to_login": "लॉग इन पर वापस जाएँ",
   "dashboard_phase1_badge": "चरण 1 प्रमाणित सत्र सक्रिय",
   "preferences_title": "वैश्विक और भाषा प्राथमिकताएँ",
-  "save_preferences": "प्राथमिकताएँ सहेजें"
+  "save_preferences": "प्राथमिकताएँ सहेजें",
+  "btn_taken_medicine": "मैंने अपनी दवाई ले ली है",
+  "taken_confirmed": "दवाई ली गई",
+  "voice_reminder_prefix": "दवाई लेने का समय हो गया है:"
 }

@@ -53,5 +53,8 @@
   "back_to_login": "Back to Sign In",
   "dashboard_phase1_badge": "Phase 1 Authenticated Session Active",
   "preferences_title": "Global & Language Preferences",
-  "save_preferences": "Save Preferences"
+  "save_preferences": "Save Preferences",
+  "btn_taken_medicine": "I HAVE TAKEN MY MEDICINE",
+  "taken_confirmed": "Confirmed Taken",
+  "voice_reminder_prefix": "Time to take your medicine:"
 }

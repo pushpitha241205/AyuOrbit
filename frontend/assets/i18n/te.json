@@ -53,5 +53,8 @@
   "back_to_login": "లాగిన్ పేజీకి వెళ్ళండి",
   "dashboard_phase1_badge": "దశ 1 ధృవీకరించబడిన సెషన్ సక్రియంగా ఉంది",
   "preferences_title": "భాష మరియు టైమ్‌జోన్ ప్రాధాన్యతలు",
-  "save_preferences": "ప్రాధాన్యతలను సేవ్ చేయండి"
+  "save_preferences": "ప్రాధాన్యతలను సేవ్ చేయండి",
+  "btn_taken_medicine": "నేను నా మందు వేసుకున్నాను",
+  "taken_confirmed": "మందు వేసుకున్నారు",
+  "voice_reminder_prefix": "మందు వేసుకునే సమయం అయింది:"
 }

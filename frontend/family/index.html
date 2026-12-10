@@ -73,6 +73,17 @@
     <!-- Active Emergency Banner -->
     <div id="sosBanner" class="alert alert-danger d-none shadow-sm"></div>
 
+    <!-- Today's Tablet Adherence Tracker ("Did Mom/Elderly Take Her Tablet Today?") -->
+    <div class="card-ayu p-3 mb-4" id="adherenceCard">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="small text-muted fw-semibold text-uppercase">Live Tablet Status</div>
+          <div class="h5 fw-bold mb-0" id="adherenceHeadline">Checking today's tablet status...</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" id="adherenceBadges"></div>
+      </div>
+    </div>
+
     <!-- Navigation Tabs -->
     <ul class="nav nav-pills mb-3 gap-2" id="famTabs" role="tablist">
       <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabMedications">Medications & Stock</button></li>
@@ -302,8 +313,35 @@
         currentUser.timezone
       );
 
-      // 1. Medication Logs
+      // 1. Medication Logs + Live Tablet Status Summary
       const logs = await AyuAPI.request(`/elderly-profiles/${eid}/medication-logs?days=1`);
+      const takenCount = logs.filter((l) => l.status === "self_confirmed").length;
+      const missedCount = logs.filter((l) => l.status === "missed" || l.status === "unconfirmed").length;
+      const pendingCount = logs.filter((l) => l.status === "scheduled").length;
+      const headlineEl = document.getElementById("adherenceHeadline");
+      const badgesEl = document.getElementById("adherenceBadges");
+      if (headlineEl && badgesEl) {
+        if (!logs.length) {
+          headlineEl.textContent = `${currentProfile.full_name}: No medicines scheduled today`;
+        } else if (missedCount > 0) {
+          headlineEl.textContent = `Attention: ${currentProfile.full_name} has ${missedCount} unconfirmed/missed tablet(s)!`;
+        } else if (pendingCount === 0) {
+          headlineEl.textContent = `All ${takenCount} tablet(s) taken today by ${currentProfile.full_name}!`;
+        } else {
+          headlineEl.textContent = `${currentProfile.full_name}: ${takenCount} taken, ${pendingCount} upcoming today`;
+        }
+        badgesEl.innerHTML = "";
+        [
+          [`Taken: ${takenCount}`, "text-bg-success"],
+          [`Upcoming: ${pendingCount}`, "text-bg-primary"],
+          [`Missed/Unconfirmed: ${missedCount}`, missedCount > 0 ? "text-bg-danger" : "text-bg-secondary"],
+        ].forEach(([txt, cls]) => {
+          const sp = document.createElement("span");
+          sp.className = `badge ${cls} fs-6`;
+          sp.textContent = txt;
+          badgesEl.appendChild(sp);
+        });
+      }
       const logsEl = document.getElementById("famMedLogs");
       logsEl.innerHTML = "";
       if (!logs.length) {
@@ -519,6 +557,9 @@
             urgent: true,
             primaryLabel: "Acknowledge Alarm",
           });
+          loadSelectedProfileData().catch(() => null);
+        } else if (msg.event === "medication_confirmed_live") {
+          notifyUser(`${msg.elderly_name} took ${msg.medicine_name} at ${msg.confirmed_time_local}!`, "success");
           loadSelectedProfileData().catch(() => null);
         }
       };
