@@ -4,6 +4,9 @@
 
 AI-Powered Elderly Care, Smart Health Monitoring, and Global Family Connection Platform.
 
+- **GitHub Repository:** https://github.com/pushpitha241205/AyuOrbit
+- **One-Click 24/7 Cloud Deploy:** https://render.com/deploy?repo=https://github.com/pushpitha241205/AyuOrbit
+
 ---
 
 ## Implemented Modules (Phases 1–10)
