@@ -1,6 +1,26 @@
-const API_BASE = "/api/v1";
+const IS_NATIVE_APP =
+  ["capacitor:", "ionic:", "file:"].includes(window.location.protocol) ||
+  (window.location.hostname === "localhost" && window.location.protocol === "https:");
+const CLOUD_ORIGIN = "https://ayuorbit.onrender.com";
+const API_BASE = IS_NATIVE_APP ? `${CLOUD_ORIGIN}/api/v1` : "/api/v1";
 
 const AyuAPI = {
+  resolveUrl(path) {
+    if (!path) return path;
+    if (IS_NATIVE_APP && path.startsWith("/api/")) {
+      return `${CLOUD_ORIGIN}${path}`;
+    }
+    return path;
+  },
+
+  getWsUrl(path) {
+    if (IS_NATIVE_APP) {
+      return `wss://ayuorbit.onrender.com/api/v1${path}`;
+    }
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${window.location.host}/api/v1${path}`;
+  },
+
   getAccessToken() {
     return localStorage.getItem("ayu_access_token");
   },

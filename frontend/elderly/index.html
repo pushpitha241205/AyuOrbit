@@ -405,8 +405,7 @@
     function connectElderlyWebSocket() {
       const token = AyuAPI.getAccessToken();
       if (!token) return;
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const ws = new WebSocket(`${proto}//${window.location.host}/api/v1/ws/alerts?token=${encodeURIComponent(token)}`);
+      const ws = new WebSocket(AyuAPI.getWsUrl(`/ws/alerts?token=${encodeURIComponent(token)}`));
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
         if (msg.event === "medication_alarm") {
