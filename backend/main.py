@@ -21,6 +21,7 @@ from backend.routers import medications as medications_router
 from backend.routers import monitoring as monitoring_router
 from backend.routers import users as users_router
 from backend.services.auth_service import ensure_default_roles
+from backend.services.clinical_service import process_appointment_reminders
 from backend.services.medication_service import evaluate_escalations
 
 settings = get_settings()
@@ -35,6 +36,7 @@ async def _escalation_worker(stop_event: asyncio.Event) -> None:
             db = SessionLocal()
             try:
                 evaluate_escalations(db)
+                process_appointment_reminders(db)
             finally:
                 db.close()
         except Exception:

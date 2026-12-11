@@ -388,6 +388,7 @@ def test_end_to_end_phases_2_to_9(full_client: TestClient):
         "/doctor/index.html",
         "/admin/index.html",
         "/manifest.webmanifest",
+        "/assets/img/wallpaper-snow.svg",
         "/assets/img/wallpaper-serenity.svg",
         "/assets/img/wallpaper-sunrise.svg",
         "/assets/img/wallpaper-ocean-orbit.svg",
@@ -512,3 +513,29 @@ def test_end_to_end_phases_2_to_9(full_client: TestClient):
     assert esc_res.json()["marked_missed"] == 1
     varu_notifs = full_client.get("/api/v1/notifications", headers=h_varu).json()
     assert any(n["category"] == "medication_missed" and n["channel"] == "email" for n in varu_notifs)
+
+    # Automatic 24h doctor appointment reminder check
+    from backend.services.clinical_service import process_appointment_reminders
+
+    soon_appt = full_client.post(
+        "/api/v1/appointments",
+        headers=h_varu,
+        json={
+            "elderly_id": pushpa_id,
+            "doctor_name": "Dr. Priya",
+            "hospital_name": "Apollo",
+            "appointment_datetime_local": (datetime.now(timezone.utc) + timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%S"),
+            "timezone": "UTC",
+            "reason": "Fever follow-up",
+        },
+    )
+    assert soon_appt.status_code == 201
+    test_db_gen = app.dependency_overrides[get_db]()
+    test_db = next(test_db_gen)
+    try:
+        sent_cnt = process_appointment_reminders(test_db)
+        assert sent_cnt >= 1
+    finally:
+        test_db_gen.close()
+    varu_notifs_after = full_client.get("/api/v1/notifications", headers=h_varu).json()
+    assert any(n["category"] == "appointment_reminder" for n in varu_notifs_after)

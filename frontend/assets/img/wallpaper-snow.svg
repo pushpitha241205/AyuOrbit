@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="snowSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#CFE8F7"/>
+      <stop offset="45%" stop-color="#EAF6FD"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <radialGradient id="frostGlow" cx="75%" cy="18%" r="45%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="#BAE6FD" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#snowSky)"/>
+  <rect width="1920" height="1080" fill="url(#frostGlow)"/>
+  <!-- Soft distant snowy hills -->
+  <path d="M0,760 Q380,620 780,740 T1560,710 T1920,760 L1920,1080 L0,1080 Z" fill="#E0F2FE" fill-opacity="0.75"/>
+  <path d="M0,850 Q480,730 980,840 T1920,810 L1920,1080 L0,1080 Z" fill="#F0F9FF" fill-opacity="0.9"/>
+  <path d="M0,930 Q540,860 1120,930 T1920,900 L1920,1080 L0,1080 Z" fill="#FFFFFF"/>
+  <!-- Soft decorative snowflakes -->
+  <g fill="#FFFFFF" fill-opacity="0.85">
+    <circle cx="180" cy="140" r="5"/>
+    <circle cx="340" cy="260" r="7"/>
+    <circle cx="520" cy="120" r="4"/>
+    <circle cx="710" cy="210" r="6"/>
+    <circle cx="960" cy="160" r="8"/>
+    <circle cx="1180" cy="290" r="5"/>
+    <circle cx="1380" cy="130" r="7"/>
+    <circle cx="1590" cy="240" r="6"/>
+    <circle cx="1770" cy="170" r="5"/>
+    <circle cx="240" cy="480" r="6"/>
+    <circle cx="620" cy="420" r="4"/>
+    <circle cx="880" cy="510" r="6"/>
+    <circle cx="1290" cy="460" r="7"/>
+    <circle cx="1690" cy="520" r="5"/>
+  </g>
+</svg>

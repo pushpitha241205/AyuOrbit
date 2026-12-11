@@ -1,4 +1,4 @@
-const CACHE_NAME = "ayuorbit-shell-v6";
+const CACHE_NAME = "ayuorbit-shell-v7";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -10,6 +10,7 @@ const SHELL_ASSETS = [
   "/assets/img/ayuorbit-logo.svg",
   "/assets/img/icon-192.png",
   "/assets/img/icon-512.png",
+  "/assets/img/wallpaper-snow.svg",
   "/assets/img/wallpaper-serenity.svg",
   "/assets/img/wallpaper-sunrise.svg",
   "/assets/img/wallpaper-ocean-orbit.svg",
